@@ -1,0 +1,16 @@
+# Production: docker compose up -d --build
+services:
+  clinic-desk:
+    build:
+      context: .
+    image: clinic-desk:latest
+    container_name: clinic-desk
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8080}:80"
+    environment:
+      # Address of the voice-agent backend. Use "same-origin" if it is served on the same host.
+      API_BASE: "${API_BASE:-}"
+      # Comma-separated hostnames where the dashboard should call its own origin
+      SAME_ORIGIN_HOSTS: "${SAME_ORIGIN_HOSTS:-}"
+      REFRESH_MS: "${REFRESH_MS:-20000}"

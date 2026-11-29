@@ -1,0 +1,128 @@
+import { useDash } from "../context.js";
+import { countCallers, fmtDate, fmtPhone, label, matchesSearch } from "../utils.js";
+import EmptyState from "./EmptyState.jsx";
+import { activeCallIndex, CallsList, callsOf, ConvoCard, RequestsCard, SummaryCard } from "./Conversation.jsx";
+
+function DecisionCard({ person }) {
+  const { decide, deciding } = useDash();
+  if (person.status === "approved") {
+    return (
+      <div className="panel-card">
+        <h4>Decision</h4>
+        <div className="note" style={{ background: "var(--green-soft)", color: "var(--green)" }}>
+          Approved{person.patient_id ? " · patient record #" + person.patient_id : ""}.
+          {person.patient_id ? "" : " No patient record: the date of birth is missing."}
+        </div>
+      </div>
+    );
+  }
+  if (person.status === "declined") {
+    return (
+      <div className="panel-card">
+        <h4>Decision</h4>
+        <div className="note">Declined. Personal data was removed; the number is kept.</div>
+      </div>
+    );
+  }
+  return (
+    <div className="panel-actions">
+      <button className="btn approve" disabled={deciding === person.id} onClick={() => decide(person.id, "approved")}>✓ Approve person</button>
+      <button className="btn decline" disabled={deciding === person.id} onClick={() => decide(person.id, "declined")}>✕ Decline person</button>
+    </div>
+  );
+}
+
+function PersonDetail({ person }) {
+  const { details, callIndex } = useDash();
+  const d = details[person.id];
+  if (!d) return <div className="detail-card"><div className="loading">Loading the conversation…</div></div>;
+
+  const calls = callsOf(d);
+  const idx = activeCallIndex(callIndex, person.id, calls);
+  const call = calls[idx];
+  if (!call) return <div className="detail-card"><div className="loading">No calls saved for this person yet.</div></div>;
+
+  return (
+    <div className="detail-card">
+      <CallsList id={person.id} calls={calls} activeIdx={idx} />
+      <div className="detail-grid">
+        <ConvoCard call={call} />
+        <aside className="side-panel">
+          <RequestsCard call={call} />
+          <SummaryCard call={call} />
+          <DecisionCard person={person} />
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function PersonRow({ c }) {
+  const { openCaller, toggleCaller, decide, deciding } = useDash();
+  const isOpen = openCaller === c.id;
+  const decided = c.status === "approved" || c.status === "declined";
+  const stop = (fn) => (e) => { e.stopPropagation(); fn(); };
+
+  return (
+    <div className={"person" + (isOpen ? " open" : "")}>
+      <div className={"person-row" + (isOpen ? " open" : "") + (decided ? " decided" : "")}
+           role="button" tabIndex={0} aria-expanded={isOpen}
+           onClick={() => toggleCaller(c.id)}
+           onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggleCaller(c.id); } }}>
+        <div className="cell person-cell">
+          <span className="chev">▶</span>
+          <span className={"pname" + (c.name ? "" : " unknown")}>{c.name || "Unknown caller"}</span>
+        </div>
+        <div className="cell phone-cell">{fmtPhone(c.phone)}</div>
+        <div className="cell calls-cell">{c.total_calls}</div>
+        <div className="cell last-cell">{fmtDate(c.last_call_at)}</div>
+        <div className="cell status-cell"><span className={"badge " + c.status}>{label(c.status)}</span></div>
+        <div className="cell decision">
+          {decided ? (
+            <button className="btn ghost sm" onClick={stop(() => toggleCaller(c.id))}>View</button>
+          ) : (
+            <>
+              <button className="btn approve" disabled={deciding === c.id} onClick={stop(() => decide(c.id, "approved"))}>Approve</button>
+              <button className="btn decline" disabled={deciding === c.id} onClick={stop(() => decide(c.id, "declined"))}>Decline</button>
+            </>
+          )}
+        </div>
+      </div>
+      {isOpen && <div className="person-detail"><PersonDetail person={c} /></div>}
+    </div>
+  );
+}
+
+export default function PeopleView() {
+  const { data, filter, setFilter, search } = useDash();
+  const n = countCallers(data.callers);
+  const rows = (data.callers || [])
+    .filter((c) => filter === "all" || c.status === filter)
+    .filter((c) => matchesSearch(c, ["name", "phone"], search));
+
+  const chips = [["open", "Open", n.open], ["approved", "Approved", n.approved], ["declined", "Declined", n.declined], ["all", "All", n.all]];
+
+  return (
+    <>
+      <div className="chips">
+        {chips.map(([f, text, count]) => (
+          <button key={f} className={"chip" + (filter === f ? " active" : "")} onClick={() => setFilter(f)}>
+            {text}<span className="n">{count}</span>
+          </button>
+        ))}
+      </div>
+
+      {!rows.length ? (
+        <EmptyState icon="🌿" title={filter === "open" ? "All caught up" : "Nothing here"}
+          text={filter === "open" ? "No new callers are waiting. Everyone has been reviewed." : "Nothing matches this filter."} />
+      ) : (
+        <div className="card">
+          <div className="list-head">
+            <span>Person</span><span>Phone</span><span className="h-calls">Calls</span><span className="h-last">Last call</span><span>Status</span><span style={{ textAlign: "right" }}>Decision</span>
+          </div>
+          {rows.map((c) => <PersonRow key={c.id} c={c} />)}
+        </div>
+      )}
+    </>
+  );
+}
