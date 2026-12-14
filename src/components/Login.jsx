@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Stethoscope } from "lucide-react";
 
 export default function Login({ askApi, defaultApi, message, onSubmit }) {
   const [key, setKey] = useState("");
@@ -23,7 +24,7 @@ export default function Login({ askApi, defaultApi, message, onSubmit }) {
     <div className="overlay show">
       <form className="login-card" onSubmit={submit}>
         <div className="login-brand">
-          <div className="brand-icon">🦴</div>
+          <div className="brand-icon"><Stethoscope size={21} /></div>
           <div><b>Clinic Desk</b><span>Voice dashboard</span></div>
         </div>
         <h2>Staff sign in</h2>

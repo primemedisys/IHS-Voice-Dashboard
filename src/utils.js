@@ -10,6 +10,12 @@ export function fmtDate(iso) {
   return new Date(iso).toLocaleDateString("en-IN", { day: "2-digit", month: "short", timeZone: IST });
 }
 
+export function fmtDay(value) {
+  return value ? new Date(value + "T12:00:00+05:30").toLocaleDateString("en-IN", {
+    day: "2-digit", month: "short", year: "numeric", timeZone: IST,
+  }) : "–";
+}
+
 export function fmtDateTime(iso) {
   if (!iso) return "–";
   return new Date(iso).toLocaleString("en-IN", {

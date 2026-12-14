@@ -82,7 +82,7 @@ function AnswerForm({ category, index, item, saving, error, onCancel, onSave }) 
 }
 
 export default function AnswersView() {
-  const { api, toast, registerGuard } = useDash();
+  const { api, toast, registerGuard, panel } = useDash();
   const [config, setConfig] = useState(null);
   const [category, setCategory] = useState("injury_guidance");
   const [edit, setEdit] = useState(null); // { category, index | null }
@@ -150,7 +150,7 @@ export default function AnswersView() {
         else entry = text;
         if (index === null) data[cat].push(entry); else data[cat][index] = entry;
       }
-      const saved = await api.put("/staff/config/doctor_answers", { value: data, updated_by: "Dr. Pushpak Samal" });
+      const saved = await api.put("/staff/config/doctor_answers", { value: data, updated_by: panel === "doctor" ? "Dr. Pushpak Samal" : "Clinic Assistant" });
       setConfig(saved);
       setEdit(null);
       toast("Approved answer saved");
@@ -177,7 +177,7 @@ export default function AnswersView() {
 
   return (
     <>
-      <div className="note answer-notice">Review medical content before saving. The agent should use approved information, but its replies are not guaranteed.</div>
+      <div className="stage-note">Review medical content before saving. The agent should use approved information, but its replies are not guaranteed.</div>
       <div className="answers-top">
         <div className="chips">
           {Object.entries(CATEGORIES).map(([key, title]) => {
@@ -193,7 +193,7 @@ export default function AnswersView() {
         <span className="badge approved">Version {config.version}</span>
       </div>
 
-      <div className="answers-layout">
+      <div className="answer-grid">
         <div className="answer-list">
           {entries.length === 0 && <div className="card loading">No answers in this section yet.</div>}
           {entries.map((item, i) => {
@@ -224,9 +224,9 @@ export default function AnswersView() {
               item={edit.index === null ? (edit.category === "do_not_answer" ? "" : {}) : entriesOf(config, edit.category)[edit.index]}
               saving={saving} error={formError} onCancel={() => { if (leave()) setFormError(""); }} onSave={save} />
           ) : (
-            <div className="card answer-editor">
-              <h3>Ready to edit</h3>
-              <p>Choose Edit or add a new entry. Saving updates the doctor's answers in the database.</p>
+            <div className="answer-side">
+              <b style={{ color: "var(--ink)" }}>Clinic-wide answers</b><br />
+              Used for new and unconfirmed callers. Patient-specific pre-op and post-op answers live inside each stage's patient page. Choose Edit or add a new entry.
             </div>
           )}
         </div>

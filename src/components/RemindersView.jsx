@@ -1,3 +1,4 @@
+import { CalendarDays } from "lucide-react";
 import { useDash } from "../context.js";
 import { fmtDateTime, fmtPhone, label, matchesSearch } from "../utils.js";
 import EmptyState from "./EmptyState.jsx";
@@ -7,7 +8,7 @@ export default function RemindersView() {
   const rows = (data.reminders || []).filter((r) => matchesSearch(r, ["name", "phone", "status", "feeling_note", "summary"], search));
 
   if (!rows.length) {
-    return <EmptyState icon="🗓" title="No reminder calls" text="Import an Excel sheet of appointments to schedule reminder calls." />;
+    return <EmptyState icon={<CalendarDays size={28} />} title="No reminder calls" text="Import an Excel sheet of appointments to schedule reminder calls." />;
   }
 
   return (

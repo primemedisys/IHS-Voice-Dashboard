@@ -1,7 +1,21 @@
-export const VIEW_META = {
+﻿export const VIEW_META = {
+  "opd:new": ["OPD · New callers", "New callers waiting for staff approval."],
+  "opd:patients": ["OPD · Confirmed patients", "Approved patients with their instructions, Q&A and reminder history."],
+  "opd:reminders": ["OPD · Outbound reminders", "Import appointments, review patients and manage reminder calls."],
+  "campaigns:bulk": ["Bulk campaigns", "Select many patients, preview eligible/excluded counts, then schedule reminders."],
+  "campaigns:overview": ["Overview", "Calls, follow-ups and clinical alerts at a glance."],
+  "opd:answers": ["OPD · Doctor answers", "Clinic-wide approved answers used for new and unconfirmed callers."],
+  "pre_op:patients": ["PRE-OP · Patients", "Manage the surgery plan and preparation."],
+  "pre_op:inbound": ["PRE-OP · Inbound calls", "Read the call transcript and patient context."],
+  "pre_op:reminders": ["PRE-OP · Outbound reminders", "Preparation reminder calls and their outcomes."],
+  "post_op:patients": ["POST-OP · Patients", "Manage recovery information and follow-ups."],
+  "post_op:inbound": ["POST-OP · Inbound calls", "Read the call transcript and patient context."],
+  "post_op:reminders": ["POST-OP · Outbound reminders", "Recovery check-in calls and concerns."],
+  "clinic:callbacks": ["Callbacks", "Patients the clinic needs to call back."],
   people: ["People", "One row per person. Open a row to read every call, the conversation and the requests."],
   patients: ["Confirmed patients", "After approval the person appears here with all details, the summary and the full chat."],
   reminders: ["Reminder calls", "Appointment reminder calls placed by the agent, with what the patient said."],
+  stages: ["Patient stages", "Manage OPD, pre-op and post-op care, reminders and callbacks."],
   "outbound-import": ["Outbound workspace", "Import appointments, review patients and manage reminder calls."],
   answers: ["Approved answers", "Add or edit the information the doctor approves for the voice agent."],
 };

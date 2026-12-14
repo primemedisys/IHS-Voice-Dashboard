@@ -1,9 +1,11 @@
+import { useState } from "react";
+import { CheckCircle2 } from "lucide-react";
 import { useDash } from "../context.js";
 import { countCallers, fmtDate, fmtPhone, label, matchesSearch } from "../utils.js";
 import EmptyState from "./EmptyState.jsx";
 import { activeCallIndex, CallsList, callsOf, ConvoCard, RequestsCard, SummaryCard } from "./Conversation.jsx";
 
-function DecisionCard({ person }) {
+function DecisionCard({ person, onApprove }) {
   const { decide, deciding } = useDash();
   if (person.status === "approved") {
     return (
@@ -26,13 +28,13 @@ function DecisionCard({ person }) {
   }
   return (
     <div className="panel-actions">
-      <button className="btn approve" disabled={deciding === person.id} onClick={() => decide(person.id, "approved")}>✓ Approve person</button>
+      <button className="btn approve" disabled={deciding === person.id} onClick={() => onApprove(person)}>✓ Approve person</button>
       <button className="btn decline" disabled={deciding === person.id} onClick={() => decide(person.id, "declined")}>✕ Decline person</button>
     </div>
   );
 }
 
-function PersonDetail({ person }) {
+function PersonDetail({ person, onApprove }) {
   const { details, callIndex } = useDash();
   const d = details[person.id];
   if (!d) return <div className="detail-card"><div className="loading">Loading the conversation…</div></div>;
@@ -50,14 +52,14 @@ function PersonDetail({ person }) {
         <aside className="side-panel">
           <RequestsCard call={call} />
           <SummaryCard call={call} />
-          <DecisionCard person={person} />
+          <DecisionCard person={person} onApprove={onApprove} />
         </aside>
       </div>
     </div>
   );
 }
 
-function PersonRow({ c }) {
+function PersonRow({ c, onApprove }) {
   const { openCaller, toggleCaller, decide, deciding } = useDash();
   const isOpen = openCaller === c.id;
   const decided = c.status === "approved" || c.status === "declined";
@@ -82,19 +84,20 @@ function PersonRow({ c }) {
             <button className="btn ghost sm" onClick={stop(() => toggleCaller(c.id))}>View</button>
           ) : (
             <>
-              <button className="btn approve" disabled={deciding === c.id} onClick={stop(() => decide(c.id, "approved"))}>Approve</button>
+              <button className="btn approve" disabled={deciding === c.id} onClick={stop(() => onApprove(c))}>Approve</button>
               <button className="btn decline" disabled={deciding === c.id} onClick={stop(() => decide(c.id, "declined"))}>Decline</button>
             </>
           )}
         </div>
       </div>
-      {isOpen && <div className="person-detail"><PersonDetail person={c} /></div>}
+      {isOpen && <div className="person-detail"><PersonDetail person={c} onApprove={onApprove} /></div>}
     </div>
   );
 }
 
 export default function PeopleView() {
-  const { data, filter, setFilter, search } = useDash();
+  const { data, filter, setFilter, search, decide, deciding, panel } = useDash();
+  const [approving, setApproving] = useState(null);
   const n = countCallers(data.callers);
   const rows = (data.callers || [])
     .filter((c) => filter === "all" || c.status === filter)
@@ -113,16 +116,28 @@ export default function PeopleView() {
       </div>
 
       {!rows.length ? (
-        <EmptyState icon="🌿" title={filter === "open" ? "All caught up" : "Nothing here"}
+        <EmptyState icon={<CheckCircle2 size={28} />} title={filter === "open" ? "All caught up" : "Nothing here"}
           text={filter === "open" ? "No new callers are waiting. Everyone has been reviewed." : "Nothing matches this filter."} />
       ) : (
         <div className="card">
           <div className="list-head">
             <span>Person</span><span>Phone</span><span className="h-calls">Calls</span><span className="h-last">Last call</span><span>Status</span><span style={{ textAlign: "right" }}>Decision</span>
           </div>
-          {rows.map((c) => <PersonRow key={c.id} c={c} />)}
+          {rows.map((c) => <PersonRow key={c.id} c={c} onApprove={setApproving} />)}
         </div>
       )}
+      {approving && <div className="overlay show"><form className="modal-card" onSubmit={async e => {
+        e.preventDefault();
+        const f = Object.fromEntries(new FormData(e.currentTarget));
+        if (await decide(approving.id, "approved", { name: f.name.trim(), date_of_birth: f.dob, preferred_language: f.lang || null, updated_by: panel === "doctor" ? "Dr. Pushpak Samal" : "Clinic Assistant" })) setApproving(null);
+      }}>
+        <h2>Approve {approving.name || "this person"}</h2>
+        <p className="modal-sub">Check the details. The date of birth is required to verify the patient on later calls.</p>
+        <label>Full name<input className="field" name="name" defaultValue={approving.name || ""} required /></label>
+        <label>Date of birth<input className="field" name="dob" type="date" required /></label>
+        <label>Preferred language<select className="field" name="lang"><option value="">Default</option><option value="en">English</option><option value="hi">Hindi</option><option value="or">Odia</option></select></label>
+        <div className="modal-actions"><button className="btn ghost" type="button" onClick={() => setApproving(null)}>Cancel</button><button className="btn brand" disabled={deciding === approving.id}>Approve person</button></div>
+      </form></div>}
     </>
   );
 }

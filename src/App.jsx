@@ -3,11 +3,15 @@ import { createApi } from "./api.js";
 import AnswersView from "./components/AnswersView.jsx";
 import Login from "./components/Login.jsx";
 import OutboundView from "./components/OutboundView.jsx";
+import CampaignView from "./components/CampaignView.jsx";
+import OverviewView from "./components/OverviewView.jsx";
 import PageHead from "./components/PageHead.jsx";
 import PatientsView from "./components/PatientsView.jsx";
 import PeopleView from "./components/PeopleView.jsx";
 import RemindersView from "./components/RemindersView.jsx";
 import Sidebar from "./components/Sidebar.jsx";
+import StagesView from "./components/StagesView.jsx";
+import NewCallersView from "./components/NewCallersView.jsx";
 import { clearKey, configuredApiBase, hasConfiguredApi, loadKey, resolveApiBase, saveApiBase, saveKey } from "./config.js";
 import { DashContext } from "./context.js";
 import { useDashboard } from "./hooks/useDashboard.js";
@@ -17,8 +21,8 @@ const DOCTOR_VIEWS = ["answers", "outbound-import"];
 export default function App() {
   const [auth, setAuth] = useState(() => ({ key: loadKey(), base: resolveApiBase() }));
   const [loginMsg, setLoginMsg] = useState("");
-  const [view, setView] = useState("people");
-  const [panel, setPanel] = useState("assistant"); // assistant | doctor
+  const [view, setView] = useState("opd:patients");
+  const [panel, setPanel] = useState("doctor"); // assistant | doctor
   const [filter, setFilter] = useState("open");    // open | approved | declined | all
   const [search, setSearch] = useState("");
   const [openCaller, setOpenCaller] = useState(null);
@@ -28,6 +32,8 @@ export default function App() {
   const [showAll, setShowAll] = useState({});
   const [deciding, setDeciding] = useState(null);
   const [callingId, setCallingId] = useState(null);
+  const [selectedCaller, setSelectedCaller] = useState(null);
+  const [approving, setApproving] = useState(null);
   const [toastState, setToastState] = useState({ msg: "", bad: false, show: false });
 
   const guardRef = useRef(null);       // AnswersView registers an "unsaved edit?" check here
@@ -80,13 +86,14 @@ export default function App() {
   const goView = (next) => {
     if (next === view) return;
     if (!canLeave()) return;
+    if (view === "stages") load();
     setView(next);
     if (next === "patients") setPatientId(null);
   };
   const switchPanel = (next) => {
     if (next !== panel && !canLeave()) return;
     setPanel(next);
-    if (next !== "doctor" && DOCTOR_VIEWS.includes(view)) setView("people");
+    if (next !== "doctor" && DOCTOR_VIEWS.includes(view)) setView("opd:patients");
   };
   const requestSignOut = () => { if (canLeave()) signOut(""); };
 
@@ -96,6 +103,7 @@ export default function App() {
     return () => document.removeEventListener("keydown", onKey);
   }, []);
 
+
   /* ── actions ── */
   const toggleCaller = useCallback(async (id) => {
     if (openCaller === id) { setOpenCaller(null); return; }
@@ -104,12 +112,12 @@ export default function App() {
     if (!ok) setOpenCaller((cur) => (cur === id ? null : cur));
   }, [openCaller, ensureDetail]);
 
-  const decide = async (id, status) => {
+  const decide = async (id, status, details = {}) => {
     if (status === "declined" &&
         !confirm("Decline this person?\n\nTheir name, transcript and personal details are removed. The phone number and call counters stay.")) return;
     setDeciding(id);
     try {
-      const res = await api.post(`/staff/callers/${id}/status`, { status });
+      const res = await api.post(`/staff/callers/${id}/status`, { status, ...details });
       if (status === "approved") {
         toast(res.patient_created ? "Approved · patient record created ✓" : "Approved · " + (res.note || "no patient record yet"));
       } else {
@@ -118,8 +126,10 @@ export default function App() {
       dropDetail(id);
       setOpenCaller(null);
       await load();
+      return true;
     } catch (err) {
       if (err.status !== 401) toast(err.message, true);
+      return false;
     } finally {
       setDeciding(null);
     }
@@ -148,6 +158,9 @@ export default function App() {
     callIndex, pickCall: (id, i) => setCallIndex((s) => ({ ...s, [id]: i })),
     showAll, showEarlier: (key) => setShowAll((s) => ({ ...s, [key]: true })),
     deciding, decide, callingId, callNow,
+    callerDetails: dash.details, ensureCaller: ensureDetail, callerLang: lang, setCallerLang: setLang,
+    callerFilter: filter, setCallerFilter: setFilter, selectedCaller, setSelectedCaller,
+    openApprove: (id) => setApproving((dash.data.callers || []).find(c => c.id === id)),
     goView, switchPanel,
   };
 
@@ -162,14 +175,23 @@ export default function App() {
           {view === "reminders" && <RemindersView />}
           {view === "outbound-import" && <OutboundView />}
           {view === "answers" && <AnswersView />}
-          <p className="foot">
-            Approve = the person becomes a confirmed patient · Decline = personal data is removed, the number is kept.<br />
-            Live data from the voice agent · auto-refresh every 20 seconds.
-          </p>
+          {view.includes(":") && signedIn && (view === "opd:new" ? <NewCallersView /> : view === "opd:answers" ? <AnswersView /> : view === "campaigns:bulk" ? <CampaignView /> : view === "campaigns:overview" ? <OverviewView /> : <StagesView key={view} route={view} />)}
         </main>
       </div>
 
       {!signedIn && <Login askApi={!hasConfiguredApi()} defaultApi={auth.base} message={loginMsg} onSubmit={login} />}
+      {approving && <div className="overlay show"><form className="modal-card" onSubmit={async e => {
+        e.preventDefault();
+        const f = Object.fromEntries(new FormData(e.currentTarget));
+        if (await decide(approving.id, "approved", { name: f.name.trim(), date_of_birth: f.dob, preferred_language: f.lang || null, updated_by: panel === "doctor" ? "Dr. Pushpak Samal" : "Clinic Assistant" })) setApproving(null);
+      }}>
+        <h2>Approve {approving.name || "this person"}</h2>
+        <p className="modal-sub">Check the details. A patient record is created from them. The date of birth is required to verify this person on later calls.</p>
+        <label>Full name<input className="field" name="name" defaultValue={approving.name || ""} required /></label>
+        <label>Date of birth<input className="field" name="dob" type="date" defaultValue={(dash.data.callbacks || []).find(c => c.phone === approving.phone && c.date_of_birth)?.date_of_birth || ""} required /></label>
+        <label>Preferred language<select className="field" name="lang"><option value="">Not set</option><option value="en">English</option><option value="hi">Hindi</option><option value="or">Odia</option></select></label>
+        <div className="modal-actions"><button className="btn ghost" type="button" onClick={() => setApproving(null)}>Cancel</button><button className="btn brand" disabled={deciding === approving.id}>Approve person</button></div>
+      </form></div>}
       <div className={"toast" + (toastState.show ? " show" : "") + (toastState.bad ? " bad" : "")} role="status">
         {toastState.msg}
       </div>

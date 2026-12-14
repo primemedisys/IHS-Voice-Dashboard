@@ -27,8 +27,10 @@ export function createApi({ base, key, onUnauthorized }) {
     if (!res.ok) {
       let detail = "";
       try { detail = (await res.json()).detail; } catch { /* ignore */ }
+      if (Array.isArray(detail)) detail = detail.map((d) => (d.loc ? d.loc.slice(-1)[0] + ": " : "") + d.msg).join("; ");
       throw new ApiError(typeof detail === "string" && detail ? detail : `Request failed (${res.status})`, res.status);
     }
+    if (res.status === 204) return null;
     return res.json();
   }
 
@@ -38,5 +40,7 @@ export function createApi({ base, key, onUnauthorized }) {
     get: (path) => request(path),
     post: (path, body) => request(path, { method: "POST", body: json(body) }),
     put: (path, body) => request(path, { method: "PUT", body: json(body) }),
+    patch: (path, body) => request(path, { method: "PATCH", body: json(body) }),
+    delete: (path) => request(path, { method: "DELETE" }),
   };
 }

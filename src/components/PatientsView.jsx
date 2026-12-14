@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { UserCheck } from "lucide-react";
 import { useDash } from "../context.js";
 import { fmtDate, fmtPhone, initials, matchesSearch } from "../utils.js";
 import EmptyState from "./EmptyState.jsx";
@@ -65,7 +66,7 @@ export default function PatientsView() {
   }, [selected?.id, patientId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!approved.length) {
-    return <EmptyState icon="✅" title="No confirmed patients yet" text="Approve a person from the People page and they will appear here." />;
+    return <EmptyState icon={<UserCheck size={28} />} title="No confirmed patients yet" text="Approve a person from the People page and they will appear here." />;
   }
 
   return (

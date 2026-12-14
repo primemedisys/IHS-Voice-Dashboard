@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { REFRESH_MS } from "../config.js";
 
-const EMPTY = { overview: null, callers: [], callbacks: [], reminders: [] };
+const EMPTY = { overview: null, callers: [], callbacks: [], reminders: [], patients: [] };
 
 /**
  * Loads the dashboard data, refreshes it every REFRESH_MS, and keeps a cache of
@@ -19,13 +19,14 @@ export function useDashboard({ api, enabled, watchIds, toast }) {
     if (busy.current) return;
     busy.current = true;
     try {
-      const [overview, callers, callbacks, reminders] = await Promise.all([
+      const [overview, callers, callbacks, reminders, patients] = await Promise.all([
         api.get("/staff/overview"),
         api.get("/staff/callers?limit=500"),
         api.get("/staff/callbacks?limit=300"),
         api.get("/appointments"),
+        api.get("/staff/patients?limit=500"),
       ]);
-      setData({ overview, callers, callbacks, reminders });
+      setData({ overview, callers, callbacks, reminders, patients });
 
       // refresh only the open conversations, so the page does not flicker
       const ids = [...new Set(watchRef.current.filter(Boolean))];
