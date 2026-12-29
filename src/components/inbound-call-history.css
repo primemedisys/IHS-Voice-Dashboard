@@ -1,0 +1,14 @@
+.inbound-history-toolbar { display:flex; justify-content:flex-end; margin-bottom:12px; }
+.inbound-history-list { display:flex; flex-direction:column; gap:10px; }
+.inbound-history-toggle {
+  width:100%; align-items:center; border:0; cursor:pointer; text-align:left;
+  font:inherit; transition:background-color .15s ease;
+}
+.inbound-history-toggle:hover { background:#eaf5f1; }
+.inbound-history-toggle:focus-visible { outline:2px solid var(--brand); outline-offset:-3px; }
+.inbound-history-name { color:var(--ink-2); font-weight:750; }
+.inbound-history-meta { display:flex; align-items:center; justify-content:flex-end; flex:1; flex-wrap:wrap; gap:8px; color:var(--muted); }
+.inbound-history-chevron { flex:none; color:var(--muted); transition:transform .15s ease; }
+.inbound-history-chevron.open { transform:rotate(180deg); }
+@media (max-width:600px) { .inbound-history-toggle { flex-wrap:wrap; } .inbound-history-meta { justify-content:flex-start; } }
+@media (prefers-reduced-motion:reduce) { .inbound-history-toggle, .inbound-history-chevron { transition:none; } }

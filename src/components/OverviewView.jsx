@@ -6,6 +6,8 @@ import {
 import { useDash } from "../context.js";
 import "../overview.css";
 import { fmtDateTime, label } from "../utils.js";
+import { activityForDirection } from "../overview-activity.js";
+import CallbackIssue from "./CallbackIssue.jsx";
 
 const PERIODS = [
   ["day", "Day"],
@@ -19,6 +21,7 @@ const EMPTY = {
   follow_ups: { pending_count: 0, items: [] },
   clinical_alerts: { count: 0, items: [] },
   recent_activity: [],
+  recent_activity_by_type: null,
 };
 
 const greeting = () => {
@@ -40,6 +43,7 @@ function StatCard({ icon, title, value, detail, tone }) {
 export default function OverviewView() {
   const { api, toast, data, goView } = useDash();
   const [period, setPeriod] = useState("day");
+  const [activityType, setActivityType] = useState("inbound");
   const [analytics, setAnalytics] = useState(EMPTY);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -66,6 +70,7 @@ export default function OverviewView() {
         follow_ups: { ...EMPTY.follow_ups, ...(result.follow_ups || {}) },
         clinical_alerts: { ...EMPTY.clinical_alerts, ...(result.clinical_alerts || {}) },
         recent_activity: result.recent_activity || [],
+        recent_activity_by_type: result.recent_activity_by_type || null,
       });
       hasLoaded.current = true;
       if (manual) toast("Overview refreshed");
@@ -91,6 +96,7 @@ export default function OverviewView() {
   const coverage = followTotal ? Math.round((doneReminders / followTotal) * 100) : 0;
 
   const { summary, outcomes, follow_ups: followUps, clinical_alerts: alerts } = analytics;
+  const activities = activityForDirection(analytics, activityType);
 
   const voice = useMemo(() => {
     const connected = outcomes.connected || 0;
@@ -202,7 +208,7 @@ export default function OverviewView() {
                     {item.name || "Patient"}
                     <span className={"ov-urgency " + (item.urgency || "")}>{label(item.urgency || "review")}</span>
                   </div>
-                  <div className="ov-alert-desc">{item.issue || "Patient needs a callback."}</div>
+                  <div className="ov-alert-desc"><CallbackIssue id={item.id} text={item.issue} fallback="Patient needs a callback." /></div>
                   <div className="ov-alert-meta">{fmtDateTime(item.created_at)} · Staff follow-up</div>
                 </div>
                 <button className="btn ghost sm" onClick={() => goView("clinic:callbacks")}>Review</button>
@@ -210,23 +216,63 @@ export default function OverviewView() {
             ))}
           </div>
 
-          <div className="card ov-card">
-            <div className="ov-head">
-              <h3>Recent Patient Activity</h3>
+          <div className="card ov-card ov-activity-card">
+            <div className="ov-head ov-activity-head">
+              <div className="ov-activity-heading">
+                <span className="ov-activity-heading-icon"><Activity size={18} /></span>
+                <div>
+                  <h3>Recent Patient Activity</h3>
+                  <p>A quick view of your patient calls</p>
+                </div>
+              </div>
               <button className="btn ghost sm" onClick={() => goView("clinic:callbacks")}>View callbacks</button>
             </div>
-            {analytics.recent_activity.length === 0 && <p className="ov-empty">No recent activity in this period.</p>}
-            {analytics.recent_activity.map((item, index) => (
-              <div className="ov-activity" key={`${item.type}-${index}`}>
-                <div className="ov-avatar">{item.type === "inbound" ? <Phone size={14} /> : <Activity size={14} />}</div>
-                <div className="ov-activity-body">
-                  <div className="ov-activity-name">{item.name || "Patient"}</div>
-                  <div className="ov-activity-desc">{item.description || "Call activity"}</div>
-                </div>
-                <span className={"badge " + (item.status || "open")}>{label(item.status || "open")}</span>
-                <span className="ov-activity-time">{fmtDateTime(item.created_at)}</span>
+            <div className="ov-activity-toolbar">
+              <div className="ov-activity-filter" role="group" aria-label="Filter recent patient activity">
+                <button type="button" className={activityType === "inbound" ? "active" : ""}
+                        aria-pressed={activityType === "inbound"} onClick={() => setActivityType("inbound")}>
+                  <span className="ov-filter-icon"><ArrowDownLeft size={15} /></span>
+                  <span>Inbound calls</span>
+                  <span className="ov-filter-count">{summary.inbound_calls}</span>
+                </button>
+                <button type="button" className={activityType === "outbound" ? "active" : ""}
+                        aria-pressed={activityType === "outbound"} onClick={() => setActivityType("outbound")}>
+                  <span className="ov-filter-icon"><ArrowUpRight size={15} /></span>
+                  <span>Outbound calls</span>
+                  <span className="ov-filter-count">{summary.outbound_calls}</span>
+                </button>
               </div>
-            ))}
+              <span className="ov-activity-caption">
+                {PERIODS.find(([value]) => value === period)?.[1]} · Latest {activities.length} shown
+              </span>
+            </div>
+            <div aria-live="polite">
+              {activities.length === 0 ? (
+                <div className="ov-activity-empty">
+                  <span className="ov-activity-empty-icon"><PhoneCall size={19} /></span>
+                  <div>
+                    <strong>No {activityType} calls to show</strong>
+                    <p>Recent {activityType} calls for this period will appear here.</p>
+                  </div>
+                </div>
+              ) : (
+                <div className="ov-activity-list">
+                  {activities.map((item, index) => (
+                    <div className="ov-activity" key={`${item.type}-${index}`}>
+                      <div className={"ov-avatar " + item.type}>
+                        {item.type === "inbound" ? <ArrowDownLeft size={16} /> : <ArrowUpRight size={16} />}
+                      </div>
+                      <div className="ov-activity-body">
+                        <div className="ov-activity-name">{item.name || "Patient"}</div>
+                        <div className="ov-activity-desc">{item.description || "Call activity"}</div>
+                      </div>
+                      <span className={"badge " + (item.status || "open")}>{label(item.status || "open")}</span>
+                      <span className="ov-activity-time">{fmtDateTime(item.created_at)}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
 
           <div className="ov-actions">

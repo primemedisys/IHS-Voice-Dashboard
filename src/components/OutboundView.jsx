@@ -26,14 +26,17 @@ function ReminderForm({ reminder, patients, panel, onSave, onCancel }) {
     if (saving) return;
     if (!confirm("Save this reminder? Eligible reminders may place real calls.")) return;
     const f = Object.fromEntries(new FormData(e.currentTarget));
+    const age = selected ? (selected.age ?? null) : (f.age ? Number(f.age) : null);
+    const dob = selected ? (selected.date_of_birth || null) : (f.date_of_birth || null);
+    if (!selected && age == null && !dob) { alert("Enter an age or a date of birth."); return; }
     const body = {
       name: selected?.full_name || f.name,
       phone: selected?.phone_number || f.phone,
-      date_of_birth: selected ? (selected.date_of_birth || null) : (f.date_of_birth || null),
+      date_of_birth: dob,
       appointment_at: f.appointment_at + ":00+05:30",
       scheduled_call_at: f.scheduled_call_at + ":00+05:30",
       reminder_message: f.reminder_message,
-      age: f.age ? Number(f.age) : null,
+      age,
       injury_details: f.injury_details || null,
       language: language || null,
       consent: true,
@@ -67,8 +70,8 @@ function ReminderForm({ reminder, patients, panel, onSave, onCancel }) {
         if (p?.preferred_language) setLanguage(p.preferred_language);
       }}>
       <option value="">New patient (enter details below)</option>
-      {patients.map((p) => <option key={p.id} value={p.id} disabled={p.call_opted_out}>
-        {p.full_name} · {fmtPhone(p.phone_number)}{p.call_opted_out ? " (opted out)" : ""}
+      {patients.map((p) => <option key={p.id} value={p.id} disabled={p.call_opted_out || !p.reminder_consent}>
+        {p.full_name} · {fmtPhone(p.phone_number)}{p.call_opted_out || !p.reminder_consent ? " (no reminder consent)" : ""}
       </option>)}
     </select>
 
@@ -80,9 +83,9 @@ function ReminderForm({ reminder, patients, panel, onSave, onCancel }) {
         <input id="rem-phone" key={"phone-" + patientId} className="field" name="phone" maxLength={30}
           defaultValue={selected?.phone_number || reminder?.phone || ""} placeholder="+91..." readOnly={locked} required /></div>
     </div>
-    <label htmlFor="rem-dob">Date of birth {locked ? "" : "(required for a new patient)"}</label>
+    <label htmlFor="rem-dob">Date of birth {locked ? "" : "(optional — when given, the age is calculated from it)"}</label>
     <input id="rem-dob" key={"dob-" + patientId} className="field" name="date_of_birth" type="date"
-      defaultValue={selected?.date_of_birth || ""} readOnly={locked} required={!locked} />
+      defaultValue={selected?.date_of_birth || ""} readOnly={locked} />
 
     <div className="row2">
       <div><label htmlFor="rem-appointment">Appointment date and time (IST)</label>
@@ -94,9 +97,9 @@ function ReminderForm({ reminder, patients, panel, onSave, onCancel }) {
     </div>
 
     <div className="row2">
-      <div><label htmlFor="rem-age">Age (optional)</label>
-        <input id="rem-age" className="field" name="age" type="number" min="0" max="120"
-          defaultValue={reminder?.age ?? ""} /></div>
+      <div><label htmlFor="rem-age">Age {locked ? "" : "(required if no date of birth)"}</label>
+        <input id="rem-age" key={"age-" + patientId} className="field" name="age" type="number" min="0" max="120"
+          defaultValue={selected?.age ?? reminder?.age ?? ""} readOnly={locked} /></div>
       <div><label htmlFor="rem-injury">Injury details (optional)</label>
         <input id="rem-injury" className="field" name="injury_details"
           defaultValue={reminder?.injury_details || ""} /></div>
@@ -209,8 +212,9 @@ export default function OutboundView() {
             <div>
               <h2>Upload an Excel sheet</h2>
               <p className="outbound-sub">
-                Required columns: <b>name, phone, dob, date, time, call date, call time, reminder message</b>.
-                Optional: age, injury, language and consent. Dates and times are interpreted in India time.
+                Required columns: <b>name, phone, age, date, time, call date, call time, reminder message</b>.
+                Optional: date of birth, injury, language and consent. Each row needs an age or a date of birth;
+                when a date of birth is given, the age is derived from it. Dates and times are interpreted in India time.
                 Each row creates or reuses the patient automatically.
               </p>
             </div>

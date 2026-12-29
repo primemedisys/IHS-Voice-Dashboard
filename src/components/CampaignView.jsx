@@ -204,8 +204,7 @@ export default function CampaignView() {
               <input type="checkbox" checked={picked.includes(p.id)} onChange={() => toggle(p.id)} />
               <span className="campaign-pick-name">{p.full_name || "Unknown"}</span>
               <span className="campaign-pick-phone">{fmtPhone(p.phone_number)}</span>
-              {p.call_opted_out && <span className="badge declined">Opted out</span>}
-              {!p.reminder_consent && <span className="badge declined">No consent</span>}
+              {(p.call_opted_out || !p.reminder_consent) && <span className="badge declined">No consent</span>}
             </label>
           ))}
         </div>

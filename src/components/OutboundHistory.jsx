@@ -11,8 +11,9 @@ function CallHistoryItem({ call, index }) {
         <b>Call {index + 1}</b>
         <span>{fmtDateTime(call.started_at)}{call.started_at ? " IST" : ""}</span>
       </div>
+      {call.attempt_outcome === "voicemail" && <p><b>Possible voicemail · Patient not reached</b></p>}
       <div className="outbound-history-summary">
-        <div><b>Summary</b><br />{call.summary || "Summary not available."}</div>
+        <div><b>Summary</b><br />{call.attempt_outcome === "voicemail" ? "A possible voicemail greeting was detected." : call.summary || "Summary not available."}</div>
       </div>
       <div className="convo-head">
         <h3>Conversation</h3>

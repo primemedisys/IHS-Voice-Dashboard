@@ -1,0 +1,51 @@
+.patient-stage-layout .patient-stage-list {
+  position: sticky;
+  top: 20px;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 40px);
+  border-color: #dce8e5;
+  box-shadow: 0 8px 26px rgba(10, 53, 55, .07);
+}
+
+.patient-stage-list .list-head2 {
+  flex: none;
+  background: #f7faf9;
+}
+
+.opd-visit-filters { display:flex; gap:4px; padding:10px; border-bottom:1px solid var(--line); background:#fff; }
+.opd-visit-filters button { flex:1; padding:8px 5px; border:0; border-radius:8px; background:transparent; color:var(--muted); font-size:12px; font-weight:700; }
+.opd-visit-filters button.active { background:var(--brand-soft); color:var(--brand-700); }
+.opd-visit-history { margin-top:8px; line-height:1.8; }
+.opd-visit-history summary { cursor:pointer; color:var(--brand-700); font-weight:700; }
+
+.patient-stage-list-scroll {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #c5d9d3 transparent;
+}
+
+.patient-stage-list-scroll:focus-visible {
+  outline-offset: -3px;
+}
+
+.patient-stage-list .patient-row {
+  transition: background-color .16s ease, border-color .16s ease;
+}
+
+.patient-stage-list .patient-row.active {
+  background: #eaf7f2;
+}
+
+@media (max-width: 860px) {
+  .patient-stage-layout .patient-stage-list {
+    position: static;
+    max-height: 250px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .patient-stage-list .patient-row { transition: none; }
+}

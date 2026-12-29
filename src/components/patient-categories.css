@@ -1,0 +1,54 @@
+.categories-page { max-width: 1400px; }
+.categories-intro { display:flex; align-items:flex-start; gap:10px; padding:14px 17px; margin-bottom:20px; border:1px solid #d9ebe5; border-radius:12px; background:#f3faf7; color:#466a5e; line-height:1.5; font-size:13px; }
+.categories-intro svg { flex:none; color:var(--brand); }
+.categories-error { margin-bottom:16px; color:var(--red); }
+.categories-layout { display:grid; grid-template-columns:minmax(260px, 340px) minmax(0, 1fr); gap:18px; align-items:start; }
+.categories-card { background:#fff; border:1px solid var(--line); border-radius:16px; box-shadow:var(--shadow-sm); overflow:hidden; }
+.categories-card-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding:22px 22px 16px; }
+.categories-card-head > svg { color:#8db4a7; }
+.categories-card-head h2, .categories-placeholder h2 { margin:0; font-size:17px; color:var(--ink); }
+.categories-card-head p, .categories-placeholder p { margin:5px 0 0; color:var(--muted); font-size:13px; line-height:1.5; }
+.categories-create { display:flex; align-items:center; gap:8px; padding:0 22px 16px; }
+.categories-create .field { min-width:0; flex:1; height:44px; margin-bottom:0; }
+.categories-create .btn { flex:none; height:44px; }
+.categories-list { padding:0 10px 12px; }
+.categories-item { display:flex; align-items:center; text-align:left; width:100%; gap:10px; padding:12px; border:1px solid transparent; border-radius:11px; background:transparent; color:var(--ink); }
+.categories-item:hover { background:#f7fbf9; }
+.categories-item.active { background:#eaf7f2; border-color:#cfe8dc; }
+.categories-item-icon, .categories-avatar { display:grid; place-items:center; flex:none; width:38px; height:38px; border-radius:11px; color:var(--brand-700); background:#e4f4ef; }
+.categories-avatar { width:36px; height:36px; border-radius:50%; font-size:12px; font-weight:800; }
+.categories-item-name, .categories-member-name { display:flex; flex:1; flex-direction:column; gap:3px; min-width:0; font-size:13px; font-weight:700; overflow-wrap:anywhere; }
+.categories-item-name small, .categories-member-name span { color:var(--muted); font-size:12px; font-weight:400; }
+.categories-count { padding:4px 8px; border-radius:20px; background:#fff; color:var(--brand-700); font-size:11px; font-weight:800; }
+.categories-detail { min-height:240px; }
+.categories-detail-head { flex-wrap:wrap; border-bottom:1px solid var(--line-2); padding-bottom:20px; }
+.categories-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.categories-placeholder { display:flex; flex-direction:column; align-items:center; padding:58px 24px; text-align:center; color:#8db4a7; }
+.categories-placeholder h2, .categories-placeholder h3 { color:var(--ink-2); margin:12px 0 0; }
+.categories-placeholder.small { padding:36px 24px; }
+.categories-empty { margin:0; padding:22px; color:var(--muted); font-size:13px; }
+.categories-member { display:flex; align-items:center; flex-wrap:wrap; gap:12px; padding:14px 22px; border-bottom:1px solid var(--line-2); }
+.categories-member:last-child { border-bottom:0; }
+.categories-stage, .patient-category-tag { display:inline-flex; padding:5px 10px; border-radius:20px; color:var(--brand-700); background:var(--brand-soft); font-size:11px; font-weight:750; }
+.modal-card.categories-modal { max-width:600px; }
+.categories-modal-head { display:flex; align-items:flex-start; gap:12px; }
+.categories-modal-head > div { flex:1; }
+.modal-card .categories-search { display:flex; align-items:center; gap:8px; margin:0; padding:0 12px; border:1px solid var(--line); border-radius:10px; color:var(--muted); }
+.categories-search svg { flex:none; }
+.categories-search:focus-within { border-color:#8bc7b7; box-shadow:0 0 0 3px rgba(14,138,114,.1); }
+.categories-search input { width:100%; min-width:0; border:0; outline:0; padding:12px 0; font:inherit; font-size:13px; background:transparent; }
+.categories-picker { max-height:360px; overflow:auto; margin-top:12px; border:1px solid var(--line-2); border-radius:10px; }
+.modal-card .categories-pick { display:flex; align-items:center; gap:11px; margin:0; padding:11px 13px; border-bottom:1px solid var(--line-2); color:var(--ink); letter-spacing:normal; cursor:pointer; }
+.categories-pick:last-child { border-bottom:0; }
+.categories-pick:hover { background:#f7fbf9; }
+.categories-pick input { flex:none; width:16px; height:16px; margin:0; accent-color:var(--brand); }
+.categories-pick:focus-within { outline:2px solid #8bc7b7; outline-offset:-2px; }
+.categories-pick:has(input:checked) { background:#f0f9f5; }
+.categories-pick:has(input:disabled) { cursor:default; }
+.categories-already { flex:none; color:var(--muted); font-size:11px; }
+.patient-categories-profile { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-top:14px; padding-top:14px; border-top:1px solid var(--line-2); }
+.patient-categories-label { color:#819497; text-transform:uppercase; letter-spacing:.04em; font-size:11px; font-weight:750; }
+.patient-categories-tags { display:flex; flex-wrap:wrap; gap:6px; margin-top:7px; }
+.patient-categories-muted { color:var(--muted); font-size:12px; }
+@media (max-width:760px) { .categories-layout { grid-template-columns:1fr; } .categories-card-head { padding:18px; } .categories-create { padding:0 18px 16px; } .categories-member { padding:14px 18px; } }
+@media (max-width:480px) { .modal-card.categories-modal { padding:18px 16px; } .categories-pick { flex-wrap:wrap; } .categories-already { margin-left:63px; } .categories-modal .modal-actions { flex-wrap:wrap; margin-top:12px; } }

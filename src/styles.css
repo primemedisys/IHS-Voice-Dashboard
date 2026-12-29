@@ -49,6 +49,23 @@ a { color: inherit; }
 ::selection { background: rgba(14, 138, 114, .18); }
 :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 
+.back-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  border: 1px solid #cad8d6;
+  border-radius: 9px;
+  background: var(--bg);
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: var(--shadow-sm);
+  transition: background .15s, border-color .15s;
+}
+.back-home:hover { background: #e0eae7; border-color: #a8c1ba; }
+
 /* ───────── layout ───────── */
 .app { position: relative; z-index: 1; display: flex; min-height: 100vh; }
 
@@ -211,8 +228,16 @@ a { color: inherit; }
   border: 1px solid transparent; border-radius: 10px; padding: 9px 15px;
   font-size: 13px; font-weight: 700; text-decoration: none; transition: .15s; white-space: nowrap;
 }
+
+.reply-save-btn:disabled {
+  opacity: 1;
+  cursor: pointer;
+}
+
 .btn:active { transform: translateY(1px); }
-.btn:disabled { opacity: .55; cursor: wait; }
+/* .btn:disabled { opacity: .55; cursor: wait; } */
+/* .btn:disabled { opacity: 1; cursor: not-allowed;} */
+.btn:disabled { opacity: 1; cursor: pointer;}
 .btn.approve { background: #2f7d5d; color: #fff; box-shadow: 0 4px 12px rgba(47, 125, 93, .26); }
 .btn.approve:hover { background: #276a4f; }
 .btn.decline { background: #fff; color: var(--red); border-color: #f0c9c9; }

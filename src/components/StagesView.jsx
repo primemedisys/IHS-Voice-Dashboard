@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { Ban, History, Pencil, PhoneCall, Plus, Trash2 } from "lucide-react";
 import { DashContext, useDash } from "../context.js";
-import { fmtDateTime, fmtPhone, initials, label, matchesSearch } from "../utils.js";
+import { ageLabel, fmtDateTime, fmtDob, fmtPhone, initials, label, matchesSearch } from "../utils.js";
 import PatientsStageView from "./PatientsStageView.jsx";
+import PatientCategoryTags from "./PatientCategoryTags.jsx";
 import InboundView from "./InboundView.jsx";
 import OutboundHistory from "./OutboundHistory.jsx";
+import CallbackIssue from "./CallbackIssue.jsx";
 
 const actor = (panel) => panel === "doctor" ? "Dr. Pushpak Samal" : "Clinic Assistant";
 
@@ -24,11 +26,16 @@ function Editor({ kind, item, profile, panel, onSave, onCancel }) {
       { instruction_text: f.text, ...(item?.id ? {} : { stage: profile.stage }), user });
     if (kind === "question") return onSave(item?.id ? "put" : "post", item?.id ? `/staff/questions/${item.id}` : `/staff/patients/${profile.id}/questions`,
       { question: f.question, answer: f.answer, ...(item?.id ? {} : { stage: profile.stage }), user });
-    if (kind === "patient") return onSave("patch", `/staff/patients/${profile.id}`, {
-      full_name: f.full_name, phone_number: f.phone_number, ...(f.date_of_birth ? { date_of_birth: f.date_of_birth } : {}),
-      preferred_language: f.preferred_language || null, notes: f.notes || null, call_opted_out: !!f.call_opted_out,
-      reminder_consent: !!f.reminder_consent, updated_by: user,
-    });
+    if (kind === "patient") {
+      const age = f.age === "" ? null : Number(f.age);
+      const dob = f.date_of_birth || null;
+      if (age == null && !dob) { alert("Enter an age or a date of birth."); return; }
+      return onSave("patch", `/staff/patients/${profile.id}`, {
+        full_name: f.full_name, phone_number: f.phone_number, age, date_of_birth: dob,
+        preferred_language: f.preferred_language || null, notes: f.notes || null, location: f.location.trim() || null,
+        reminder_consent: !!f.reminder_consent, updated_by: user,
+      });
+    }
     if (kind === "plan") return onSave("put", `/staff/patients/${profile.id}/surgery-plan`, {
       procedure_name: f.procedure_name, planned_date: f.planned_date || null, actual_date: f.actual_date || null,
       surgeon: f.surgeon || null, hospital: f.hospital || null, status: profile.stage === "post_op" ? "completed" : f.status,
@@ -40,27 +47,29 @@ function Editor({ kind, item, profile, panel, onSave, onCancel }) {
   const stageLabel = ({ opd: "OPD", pre_op: "PRE-OP", post_op: "POST-OP" })[profile.stage] || profile.stage;
   const title = kind === "instruction" ? (item?.id ? "Edit instruction" : `Add ${stageLabel} instruction`)
     : kind === "question" ? (item?.id ? "Edit question & answer" : `Add ${stageLabel} Q&A`)
-    : kind === "patient" ? "Edit patient details"
-    : kind === "plan" ? (plan.id ? profile.stage === "post_op" ? "Edit surgery summary" : "Edit surgery plan" : "Add surgery plan")
-    : `Mark ${profile.full_name}'s surgery completed`;
+      : kind === "patient" ? "Edit patient details"
+        : kind === "plan" ? (plan.id ? profile.stage === "post_op" ? "Edit surgery summary" : "Edit surgery plan" : "Add surgery plan")
+          : `Mark ${profile.full_name}'s surgery completed`;
   const draftMessage = item?.status === "approved"
     ? "This item is live. Saving creates a new draft version; the current one stays live until the doctor approves the new one."
     : kind === "instruction" ? "Saved as Draft. The voice agent uses it only after the doctor approves it."
-    : "Saved as Draft. Only write answers the doctor has approved.";
+      : "Saved as Draft. Only write answers the doctor has approved.";
   return <div className="overlay show"><form className="modal-card" onSubmit={submit}>
     <h2>{title}</h2>
     {(kind === "instruction" || kind === "question") && <p className="modal-sub">{draftMessage}</p>}
-    {kind === "patient" && <p className="modal-sub">A changed name or phone also updates this patient's pending reminders.</p>}
+    {kind === "patient" && <p className="modal-sub">A changed name or phone also updates this patient's pending reminders. Date of birth is optional: when added or changed, it is authoritative and the age is recalculated from it. Otherwise update the age directly.</p>}
     {kind === "plan" && <p className="modal-sub">Written by the doctor. The voice agent reads it only after the caller is verified. A patient can move to post-op only when the plan has a date.</p>}
     {kind === "instruction" && <Field name="text" title="Instruction (the agent says this to the patient)" value={item?.instruction_text} area required autoFocus maxLength={4000} />}
     {kind === "question" && <><Field name="question" title="Question the patient may ask" value={item?.question} required autoFocus maxLength={2000} /><Field name="answer" title="Approved answer" value={item?.answer} area required maxLength={4000} /></>}
     {kind === "patient" && <>
       <Field name="full_name" title="Full name" value={profile.full_name} required />
-      <div className="row2"><div><Field name="phone_number" title="Phone" value={profile.phone_number} required /></div><div><Field name="date_of_birth" title="Date of birth" type="date" value={profile.date_of_birth} /></div></div>
+      <div className="row2"><div><Field name="phone_number" title="Phone" value={profile.phone_number} required /></div><div><Field name="age" title="Age (years)" type="number" value={profile.age} /></div></div>
+      <label htmlFor="edit-date_of_birth">Date of birth (optional — overrides age and recalculates it)</label>
+      <input id="edit-date_of_birth" className="field" name="date_of_birth" type="date" defaultValue={profile.date_of_birth || ""} />
+      <Field name="location" title="Location / area" value={profile.location} maxLength={200} />
       <label>Preferred language <select className="field" name="preferred_language" defaultValue={profile.preferred_language || ""}><option value="">Default</option><option value="en">English</option><option value="hi">Hindi</option><option value="or">Odia</option></select></label>
       <Field name="notes" title="Notes (staff only)" value={profile.notes} area />
-      <label className="check"><input type="checkbox" name="reminder_consent" defaultChecked={profile.reminder_consent} /> Patient consented to reminder calls</label>
-      <label className="check"><input type="checkbox" name="call_opted_out" defaultChecked={profile.call_opted_out} /> Patient opted out of automated calls</label>
+      <label className="check"><input type="checkbox" name="reminder_consent" defaultChecked={profile.reminder_consent && !profile.call_opted_out} /> Patient consented to reminder calls</label>
     </>}
     {kind === "plan" && <>
       <Field name="procedure_name" title="Procedure" value={plan.procedure_name} required />
@@ -85,13 +94,16 @@ function ReminderEditor({ stage, patients, reminder, initialPatientId, profile, 
     if (saving) return;
     if (!confirm("Save this reminder? Eligible reminders may place real calls.")) return;
     const f = Object.fromEntries(new FormData(e.currentTarget));
+    const age = patient ? (patient.age ?? reminder?.age ?? null) : (f.age ? Number(f.age) : null);
+    const dob = patient ? (patient.date_of_birth || null) : (f.date_of_birth || null);
+    if (!patient && !age && !dob) { alert("Enter an age or a date of birth."); return; }
     const body = {
       name: patient?.full_name || f.name, phone: patient?.phone_number || f.phone,
-      date_of_birth: patient?.date_of_birth || (f.date_of_birth || null),
+      date_of_birth: dob,
       appointment_at: f.appointment_at + ":00+05:30", scheduled_call_at: f.scheduled_call_at + ":00+05:30",
       reminder_message: f.reminder_message, language: language || null, consent: true,
       patient_id: patientId ? Number(patientId) : null, updated_by: actor(panel),
-      age: stage === "opd" ? (f.age ? Number(f.age) : null) : (reminder?.age ?? null),
+      age: stage === "opd" ? age : (reminder?.age ?? patient?.age ?? null),
       injury_details: stage === "opd" ? (f.injury_details || null) : (reminder?.injury_details || null),
       ...(reminder ? {} : { stage }),
     };
@@ -106,14 +118,14 @@ function ReminderEditor({ stage, patients, reminder, initialPatientId, profile, 
     {!inline && <><h2>{reminder ? "Edit" : "Schedule"} {stageLabel} reminder</h2><p className="modal-sub">{stage === "pre_op" ? "The patient must be in pre-op with a surgery plan. The agent asks if they received the preparation instructions and if they have questions." : stage === "post_op" ? "The patient must be in post-op with a completed surgery. The agent checks how they feel, gives the next follow-up, and saves any concern for the clinic." : "Pick a confirmed patient, set the appointment, the doctor's approved message and the call time."}</p></>}
     <label htmlFor="reminder-patient">Confirmed patient</label>
     <select id="reminder-patient" className="field" value={patientId} onChange={e => { const id = e.target.value; setPatientId(id); const p = patients.find(x => String(x.id) === id); if (p?.preferred_language) setLanguage(p.preferred_language); }} required={stage !== "opd"} disabled={!!reminder?.patient_id}>
-      <option value="">{inline ? "New patient (enter details below)" : "Select a patient…"}</option>{patients.filter(p => stage === "opd" || p.stage === stage || String(p.id) === patientId).map(p => <option key={p.id} value={p.id} disabled={p.call_opted_out}>{p.full_name} · {fmtPhone(p.phone_number)}{p.call_opted_out ? " (opted out)" : ""}</option>)}
+      <option value="">{inline ? "New patient (enter details below)" : "Select a patient…"}</option>{patients.filter(p => stage === "opd" || p.stage === stage || String(p.id) === patientId).map(p => <option key={p.id} value={p.id} disabled={p.call_opted_out || !p.reminder_consent}>{p.full_name} · {fmtPhone(p.phone_number)}{p.call_opted_out || !p.reminder_consent ? " (no reminder consent)" : ""}</option>)}
     </select>
     {inline && <p className="ob-sub">Choose an existing patient, or enter a new one below: the patient record is created automatically and the reminder is called at its call time.</p>}
-    {inline && <><label htmlFor="reminder-name">Name</label><input id="reminder-name" className="field" name="name" key={"name-" + patientId} defaultValue={patient?.full_name || reminder?.name || ""} readOnly={!!patient} required /><label htmlFor="reminder-phone">Phone</label><input id="reminder-phone" className="field" name="phone" key={"phone-" + patientId} defaultValue={patient?.phone_number || reminder?.phone || ""} readOnly={!!patient} placeholder="+91..." required /><label htmlFor="reminder-dob">Date of birth {patient ? "" : "(required)"}</label><input id="reminder-dob" className="field" name="date_of_birth" type="date" key={"dob-" + patientId} defaultValue={patient?.date_of_birth || ""} readOnly={!!patient} required={!patient} /></>}
-    {!inline && stage === "opd" && !patient && <><Field name="name" title="Name" value={reminder?.name} required /><Field name="phone" title="Phone" value={reminder?.phone} required /><Field name="date_of_birth" title="Date of birth (required for a new patient)" type="date" required /></>}
+    {inline && <><label htmlFor="reminder-name">Name</label><input id="reminder-name" className="field" name="name" key={"name-" + patientId} defaultValue={patient?.full_name || reminder?.name || ""} readOnly={!!patient} required /><label htmlFor="reminder-phone">Phone</label><input id="reminder-phone" className="field" name="phone" key={"phone-" + patientId} defaultValue={patient?.phone_number || reminder?.phone || ""} readOnly={!!patient} placeholder="+91..." required /><label htmlFor="reminder-age">Age {patient ? "" : "(required if no date of birth)"}</label><input id="reminder-age" className="field" name="age" type="number" min="0" max="120" key={"age-" + patientId} defaultValue={patient?.age ?? reminder?.age ?? ""} readOnly={!!patient} /><label htmlFor="reminder-dob">Date of birth (optional)</label><input id="reminder-dob" className="field" name="date_of_birth" type="date" key={"dob-" + patientId} defaultValue={patient?.date_of_birth || ""} readOnly={!!patient} /></>}
+    {!inline && stage === "opd" && !patient && <><Field name="name" title="Name" value={reminder?.name} required /><Field name="phone" title="Phone" value={reminder?.phone} required /><div className="row2"><div><Field name="age" title="Age (required if no date of birth)" type="number" value={reminder?.age} /></div><div><Field name="date_of_birth" title="Date of birth (optional)" type="date" value={reminder?.date_of_birth} /></div></div></>}
     <div className={inline ? undefined : "row2"}><div><Field name="appointment_at" title={stage === "pre_op" ? "Surgery date and time (IST)" : stage === "post_op" ? "Follow-up appointment date and time (IST)" : "Appointment date and time (IST)"} type="datetime-local" value={appointmentDefault} required /></div>
       <div><Field name="scheduled_call_at" title="Call date and time (IST)" type="datetime-local" value={inputTime(reminder?.scheduled_call_at)} required /></div></div>
-    {stage === "opd" && <><Field name="age" title="Age (optional)" type="number" value={reminder?.age} /><Field name="injury_details" title="Injury details (optional)" value={reminder?.injury_details} /></>}
+    {stage === "opd" && <>{patient && <p className="ob-sub">Age for verification: {ageLabel(patient)}. Change it on the patient record.</p>}<Field name="injury_details" title="Injury details (optional)" value={reminder?.injury_details} /></>}
     <Field name="reminder_message" title={inline ? "Doctor's reminder" : "Doctor's approved message"} value={messageDefault} area required maxLength={4000} />
     <label htmlFor="reminder-lang">Language</label><select id="reminder-lang" className="field" value={language} onChange={e => setLanguage(e.target.value)}><option value="">Default</option><option value="en">English</option><option value="hi">Hindi</option><option value="or">Odia</option></select>
     <label className="check"><input type="checkbox" required /> Patient consented to reminder calls</label>
@@ -177,6 +189,36 @@ export default function StagesView({ route }) {
     if (!confirm(`Move this patient to ${to === "pre_op" ? "pre-op" : "OPD"}?`)) return;
     await save("post", `/staff/patients/${profile.id}/stage`, { to_stage: to, updated_by: actor(panel) }, to);
   }
+  async function changeOpdVisit(patientId, action) {
+    const message = action === "complete"
+      ? "Mark this OPD visit completed? This does not change appointments, reminders, or the patient profile."
+      : "Start a new OPD visit for this patient?";
+    if (!confirm(message)) return false;
+    return save("post", `/staff/patients/${patientId}/opd-visit/${action}`, { updated_by: actor(panel) });
+  }
+  async function cancelOpd(patientId, patientName) {
+    if (!confirm(`Cancel OPD registration for ${patientName} and return them to New Callers?`)) {
+      return;
+    }
+
+    try {
+      await api.post(`/staff/patients/${patientId}/cancel-opd`);
+
+      setSelected(null);
+      setProfile(null);
+
+      await refreshPatients();
+      await load();
+
+      toast(`${patientName} returned to New Callers`);
+
+      goView("opd:new");
+    } catch (err) {
+      if (err.status !== 401) {
+        toast(err.message, true);
+      }
+    }
+  }
   async function versionAction(kind, id, action) {
     if (!confirm(`${label(action)} this item?`)) return;
     await save("post", `/staff/${kind}/${id}/${action}`, action === "approve" ? { approved_by: actor(panel) } : undefined);
@@ -208,9 +250,10 @@ export default function StagesView({ route }) {
     ...dash,
     data: { ...data, patients },
     selected: { [stageKey]: selected },
-    setSelected: (_, id) => { setEditor(null); setSelected(id); },
+    setSelected: (_, id) => { if (id !== selected && !dash.canLeave()) return; setEditor(null); setSelected(id); },
     profiles: profile ? { [profile.id]: profile } : {},
     ensureProfile: (id) => { if (profile?.id !== id) refreshProfile(id); },
+    refreshPatientProfile: async (id) => { await refreshProfile(id); await load(); },
     callerDetails: dash.details,
     ensureCaller: dash.ensureDetail,
     attempts,
@@ -227,6 +270,8 @@ export default function StagesView({ route }) {
     openPlan: () => setEditor({ kind: "plan" }),
     openSurgeryComplete: () => setEditor({ kind: "complete" }),
     openMove: (_, to) => move(to),
+    openCancelOpd: (patientId, patientName) => cancelOpd(patientId, patientName),
+    changeOpdVisit,
     openVersion: (kind, _, id) => {
       const type = kind === "q" ? "question" : "instruction";
       const items = type === "question" ? profile?.questions : profile?.instructions;
@@ -262,12 +307,12 @@ export default function StagesView({ route }) {
       {(data.callbacks || []).filter(c => (callbackFilter === "all" || c.status === callbackFilter) && matchesSearch(c, ["name", "phone", "issue", "reason", "preferred_slot"], search)).map(c => <div className={"card cb-item" + (["urgent", "emergency"].includes(c.urgency) ? " urgent" : "") + (c.status !== "pending" ? " closed" : "")} key={c.id}><div>
         <div className="cb-top"><span className="t-name">{c.name || "Unknown caller"}</span><span className={"badge " + (c.status === "pending" ? "open" : c.status)}>{c.status === "pending" ? "To call" : c.status === "approved" ? "Done" : "Dismissed"}</span>
           {["urgent", "emergency"].includes(c.urgency) && <span className={"badge " + c.urgency}>{label(c.urgency)}</span>}{c.reason === "stage_question" && <span className="badge preop">Clinic question</span>}</div>
-        <div className="cb-phone">{fmtPhone(c.phone)} · {fmtDateTime(c.created_at)}</div><div className="cb-issue">{c.issue || "–"}</div>{c.preferred_slot && <div className="mute"><b>Preferred time:</b> {c.preferred_slot}</div>}</div>
+        <div className="cb-phone">{fmtPhone(c.phone)} · {fmtDateTime(c.created_at)}</div><div className="cb-issue"><CallbackIssue id={c.id} text={c.issue} /></div>{c.preferred_slot && <div className="mute"><b>{c.reason === "callback_request" ? "Preferred callback time:" : c.reason === "appointment_request" ? "Preferred appointment time:" : "Preferred time:"}</b> {c.preferred_slot}</div>}</div>
         <div className="cb-actions">{c.status === "pending" ? <><a className="btn call sm" href={"tel:" + c.phone}>📞 Call</a><button className="btn approve sm" onClick={() => save("post", `/staff/callbacks/${c.id}/status`, { status: "approved" })}>✓ Mark done</button><button className="btn ghost sm" onClick={() => save("post", `/staff/callbacks/${c.id}/status`, { status: "declined" })}>Dismiss</button></> : <button className="btn ghost sm" onClick={() => save("post", `/staff/callbacks/${c.id}/status`, { status: "pending" })}>Reopen</button>}</div></div>)}
       {!(data.callbacks || []).some(c => (callbackFilter === "all" || c.status === callbackFilter) && matchesSearch(c, ["name", "phone", "issue", "reason", "preferred_slot"], search)) && <div className="empty-state"><div className="big">🌿</div><h3>{callbackFilter === "pending" ? "Nothing to call" : "Nothing here"}</h3><p>No requests match this filter.</p></div>}
       <p className="section-note" style={{ marginTop: 14 }}>Mark a request Done after you have called the patient.</p></>
       : section === "reminders" ? <>{stage === "opd" && <><div className="stage-note"><b>Testing notice:</b> verify the server address before saving or importing; it may be production. Scheduled reminders may trigger real calls when outbound is enabled.</div><div className="ob-grid">
-        <div className="card ob-card"><div className="ob-kicker">01 · Import</div><div className="ob-head"><h2>Upload an Excel sheet</h2><span className="pill">Available</span></div><p className="ob-sub">Required: <b>name, phone, dob, date, time, call date, call time, reminder message</b>. Optional: age, injury, language and consent. Dates and times are interpreted in India time. Each row creates or reuses the patient automatically.</p>
+        <div className="card ob-card"><div className="ob-kicker">01 · Import</div><div className="ob-head"><h2>Upload an Excel sheet</h2><span className="pill">Available</span></div><p className="ob-sub">Required: <b>name, phone, age, date, time, call date, call time, reminder message</b>. Optional: date of birth, injury, language and consent. Each row needs an age or a date of birth; when a date of birth is given, the age is derived from it. Dates and times are interpreted in India time. Each row creates or reuses the patient automatically.</p>
           <div className="ob-file"><label htmlFor="stageReminderFile">Excel file (.xlsx)</label><div className="ob-file-row"><input id="stageReminderFile" type="file" accept=".xlsx" disabled={!doctor} onChange={e => setFile(e.target.files[0] || null)} /></div><p>{file ? <>Selected: <b>{file.name}</b></> : "Choose a file to import."}</p></div><div className="ob-actions full"><button className="btn brand" disabled={!file || !doctor} onClick={importReminders}>Import appointments</button></div>
           {importResult && <div className="ob-results"><b>Imported: {importResult.imported}</b>{importResult.created_patients != null && <> · New patients created: {importResult.created_patients}</>}{importResult.linked != null && <> · Linked to a patient: {importResult.linked}</>} · Skipped: {(importResult.skipped || []).length}{(importResult.skipped || []).length > 0 && <ul>{importResult.skipped.map((s, i) => <li key={i}>Row {s.row}: {s.reason}</li>)}</ul>}</div>}
         </div><div className="card ob-card"><div className="ob-kicker">02 · Manual entry</div><div className="ob-head"><h2>{reminderEditor?.id ? "Edit appointment" : "Schedule a reminder"}</h2></div><p className="ob-sub">Pick a confirmed patient, set the appointment, the doctor's approved message and the call time.</p><ul className="ob-check"><li>Patient name and phone</li><li>Doctor's approved message</li><li>Preferred call date and time</li></ul><div><button className="btn ghost" disabled={!doctor || (!!reminderEditor && !reminderEditor.id)} onClick={() => setReminderEditor({})}><Plus size={15} /> Schedule reminder</button></div>
@@ -277,38 +322,38 @@ export default function StagesView({ route }) {
         {stage !== "opd" && reminderEditor && <ReminderEditor key={reminderEditor.id || "new"} stage={stage} patients={patients} reminder={reminderEditor.id ? reminderEditor : null} panel={panel} onCancel={() => setReminderEditor(null)} onSave={async (...args) => { if (await save(...args)) setReminderEditor(null); }} />}
         {stage !== "opd" && <div className="stage-note">{stage === "pre_op" ? "Pre-op reminders are called only while the patient is still in pre-op and has a surgery plan." : "Recovery check-in calls are made only while the patient is in post-op with a completed surgery."}</div>}
         <div className="card ob-list"><div className="ob-list-head"><div><div className="ob-kicker">{stage === "opd" ? "03 · " : ""}Reminders</div><h2>{stage === "pre_op" ? "Preparation reminders" : stage === "post_op" ? "Recovery reminders" : "Appointments"}</h2><p>Showing {reminderRows.length} record{reminderRows.length === 1 ? "" : "s"} from the server.</p></div>{stage !== "opd" && doctor ? <button className="btn brand" onClick={() => setReminderEditor({})}><Plus size={15} /> Schedule reminder</button> : <span className="pill">{reminderRows.length} shown</span>}</div><div className="table-wrap"><table><thead><tr><th>Patient</th><th>Appointment (IST)</th><th>Call time (IST)</th><th>Status</th><th>Outcome</th><th>Attempts</th><th style={{ textAlign: "right" }}>Actions</th></tr></thead><tbody>
-        {reminderRows.map(r => {
-          const busy = r.status === "calling";
-          const cancelled = r.status === "cancelled";
-          return <tr key={r.id}><td className="cell-patient"><b>{r.name}</b><span>{fmtPhone(r.phone)}</span></td><td>{fmtDateTime(r.appointment_at)}</td><td>{fmtDateTime(r.scheduled_call_at)}</td><td><span className={"badge " + r.status}>{label(r.status)}</span></td><td>{r.outcome ? <span className={"badge " + r.outcome}>{label(r.outcome)}</span> : "–"}</td><td>{r.attempts ?? 0}</td><td><div className="actions-cell">
-          <button className="btn brand sm" disabled={busy || cancelled || callingId === r.id} onClick={() => callNow(r.id)}><PhoneCall size={14} /> Call now</button>{" "}
-          <button className="btn ghost sm" onClick={() => showHistory(r)}><History size={14} /> History</button>
-          {doctor && ["pending", "unconfirmed", "completed"].includes(r.status) && <>{" "}<button className="btn ghost sm" onClick={() => setReminderEditor(r)}><Pencil size={14} /> Edit</button>{" "}
-            <button className="btn ghost sm" onClick={() => { if (confirm("Cancel this reminder?")) save("delete", `/appointments/${r.id}?updated_by=${encodeURIComponent(actor(panel))}`); }}><Ban size={14} /> Cancel</button></>}
-          {doctor && (r.attempts ?? 0) === 0 && !r.has_history && !busy && !cancelled && <>{" "}<button className="btn decline sm" onClick={() => { if (confirm("Permanently delete this reminder?")) save("delete", `/appointments/${r.id}?hard=true&updated_by=${encodeURIComponent(actor(panel))}`); }}><Trash2 size={14} /> Delete</button></>}
-        </div></td></tr>;
-        })}</tbody></table></div><div className="ob-foot">Call now places a real call immediately, even outside the usual schedule. Editing a completed or unconfirmed reminder schedules a new call and resets its status to pending. Cancel keeps call history; Delete only works for a reminder that was never called. The Doctor panel switch is not separate access control.</div></div>
-        </>
-      : <><div className={section === "inbound" ? "layout-3" : "layout"}>
+          {reminderRows.map(r => {
+            const busy = r.status === "calling";
+            const cancelled = r.status === "cancelled";
+            return <tr key={r.id}><td className="cell-patient"><b>{r.name}</b><span>{fmtPhone(r.phone)}</span></td><td>{fmtDateTime(r.appointment_at)}</td><td>{fmtDateTime(r.scheduled_call_at)}</td><td><span className={"badge " + r.status}>{label(r.status)}</span></td><td>{r.outcome ? <span className={"badge " + r.outcome}>{label(r.outcome)}</span> : "–"}</td><td>{r.attempts ?? 0}</td><td><div className="actions-cell">
+              <button className="btn brand sm" disabled={busy || cancelled || callingId === r.id} onClick={() => callNow(r.id)}><PhoneCall size={14} /> Call now</button>{" "}
+              <button className="btn ghost sm" onClick={() => showHistory(r)}><History size={14} /> History</button>
+              {doctor && ["pending", "unconfirmed", "completed"].includes(r.status) && <>{" "}<button className="btn ghost sm" onClick={() => setReminderEditor(r)}><Pencil size={14} /> Edit</button></>}
+              {doctor && ["pending", "unconfirmed", "completed", "expired"].includes(r.status) && <>{" "}<button className="btn decline sm" onClick={() => { if (confirm("Cancel this reminder?")) save("delete", `/appointments/${r.id}?updated_by=${encodeURIComponent(actor(panel))}`); }}><Ban size={14} /> Cancel</button></>}
+              {doctor && (r.attempts ?? 0) === 0 && !r.has_history && !busy && !cancelled && <>{" "}<button className="btn decline sm" onClick={() => { if (confirm("Permanently delete this reminder?")) save("delete", `/appointments/${r.id}?hard=true&updated_by=${encodeURIComponent(actor(panel))}`); }}><Trash2 size={14} /> Delete</button></>}
+            </div></td></tr>;
+          })}</tbody></table></div><div className="ob-foot">Call now places a real call immediately, even outside the usual schedule. Editing a completed or unconfirmed reminder schedules a new call and resets its status to pending. Cancel keeps call history; Delete only works for a reminder that was never called. The Doctor panel switch is not separate access control.</div></div>
+      </>
+        : <><div className={section === "inbound" ? "layout-3" : "layout"}>
           <div className="list-card"><div className="list-head2"><span>Patients ({list.length})</span><span>Newest</span></div>{list.map(p => <button key={p.id} className={"patient-row" + (selected === p.id ? " active" : "")} onClick={() => { setEditor(null); setSelected(p.id); }}><span className="p-ava">{(p.full_name || "?").split(/\s+/).slice(0, 2).map(s => s[0]).join("").toUpperCase()}</span><span className="p-body"><span className="p-name">{p.full_name}</span><span className="p-sub">{fmtPhone(p.phone_number)}</span></span><span className="p-chev">›</span></button>)}{!list.length && <p className="loading">No patients in this stage.</p>}</div>
           <div className="card">{!profile ? <div className="loading">Select a patient.</div> : section === "inbound" ? <Inbound patient={profile} callers={data.callers} api={api} /> : <>
-            <div className="detail-head"><div className="d-ava">{initials(profile.full_name)}</div><div className="d-main"><h2>{profile.full_name} <span className={"badge " + (stage === "pre_op" ? "preop" : stage === "post_op" ? "postop" : "confirmed")}>{stage === "pre_op" ? "PRE-OP" : stage === "post_op" ? "POST-OP" : "OPD"}</span></h2><div className="d-sub">{fmtPhone(profile.phone_number)} · DOB {profile.date_of_birth || "–"} · {({ en: "English", hi: "Hindi", or: "Odia" })[profile.preferred_language] || "language not set"}</div></div><div className="d-actions">
-            <a className="btn call" href={"tel:" + profile.phone_number}><PhoneCall size={15} /> Call</a>{" "}
-            {doctor && stage === "opd" && <button className="btn brand sm" onClick={() => move("pre_op")}>Move to Pre-op</button>}
-            {doctor && stage === "pre_op" && <><button className="btn ghost" onClick={() => move("opd")}>Cancel surgery</button>{" "}<button className="btn brand" onClick={() => setEditor({ kind: "complete" })}>✓ Mark surgery completed</button></>}</div></div><div className="detail-body">
-            {editor && <Editor key={`${editor.kind}-${editor.item?.id || ""}`} {...editor} profile={profile} panel={panel} onSave={save} onCancel={() => setEditor(null)} />}
-            {sectionCard("Patient record", <><button className="btn ghost sm" onClick={() => setEditor({ kind: "patient" })}>✎ Edit details</button><div className="facts">{[["Full name", profile.full_name], ["Phone", fmtPhone(profile.phone_number)], ["Date of birth", profile.date_of_birth || "–"], ["Calls", profile.call_opted_out ? "Opted out" : "Allowed"]].map(([k,v]) => <div className="fact" key={k}><span>{k}</span><b>{v}</b></div>)}</div>{profile.notes && <p className="section-note"><b>Notes:</b> {profile.notes}</p>}</>)}
-            {stage !== "opd" && sectionCard("Surgery plan", <><p>{profile.surgery_plan ? `${profile.surgery_plan.procedure_name} · ${profile.surgery_plan.planned_date || "Date not set"} · ${label(profile.surgery_plan.status)}` : "No plan yet."}</p>{doctor && <button className="btn ghost sm" onClick={() => setEditor({ kind: "plan" })}>Edit plan</button>}</>)}
-            {sectionCard("Instructions", versions("instruction", profile.instructions))}
-            {sectionCard("Questions & answers", versions("question", profile.questions))}
-            {sectionCard("Outbound reminders", <>{doctor && <button className="btn ghost sm" onClick={() => { setReminderEditor({ patient_id: profile.id }); }}><Plus size={14} /> Schedule reminder</button>}{(profile.appointments || []).filter(a => a.stage === stage).length ? <div className="table-wrap"><table><thead><tr><th>Appointment</th><th>Call time</th><th>Status</th><th>Attempts</th></tr></thead><tbody>{profile.appointments.filter(a => a.stage === stage).map(a => <tr key={a.id}><td>{fmtDateTime(a.appointment_at)}</td><td>{fmtDateTime(a.scheduled_call_at)}</td><td>{label(a.status)}</td><td>{a.attempts}</td></tr>)}</tbody></table></div> : <p>No reminders yet.</p>}</>)}
-            {reminderEditor && <ReminderEditor stage={stage} patients={patients} initialPatientId={reminderEditor.patient_id} panel={panel} onCancel={() => setReminderEditor(null)} onSave={async (...args) => { if (await save(...args)) setReminderEditor(null); }} />}
-            {sectionCard("Concerns", (profile.concerns || []).length ? profile.concerns.map(c => <p key={c.id}>{c.issue} · {label(c.status)}</p>) : <p>No concerns reported.</p>)}
-            {sectionCard("Stage history", (profile.episodes || []).length ? profile.episodes.map((e, i) => <p key={i}>{label(e.stage)} · {label(e.status)} · {fmtDateTime(e.started_at)}</p>) : <p>No stage history.</p>)}
-          </div></>}</div>
+            <div className="detail-head"><div className="d-ava">{initials(profile.full_name)}</div><div className="d-main"><h2>{profile.full_name} <span className={"badge " + (stage === "pre_op" ? "preop" : stage === "post_op" ? "postop" : "confirmed")}>{stage === "pre_op" ? "PRE-OP" : stage === "post_op" ? "POST-OP" : "OPD"}</span></h2><div className="d-sub">{fmtPhone(profile.phone_number)} · Age {ageLabel(profile)} · DOB {fmtDob(profile.date_of_birth)} · {({ en: "English", hi: "Hindi", or: "Odia" })[profile.preferred_language] || "language not set"}</div></div><div className="d-actions">
+              <a className="btn call" href={"tel:" + profile.phone_number}><PhoneCall size={15} /> Call</a>{" "}
+              {doctor && stage === "opd" && <button className="btn brand sm" onClick={() => move("pre_op")}>Move to Pre-op</button>}
+              {doctor && stage === "pre_op" && <><button className="btn decline" onClick={() => move("opd")}>Cancel surgery</button>{" "}<button className="btn brand" onClick={() => setEditor({ kind: "complete" })}>✓ Mark surgery completed</button></>}</div></div><div className="detail-body">
+              {editor && <Editor key={`${editor.kind}-${editor.item?.id || ""}`} {...editor} profile={profile} panel={panel} onSave={save} onCancel={() => setEditor(null)} />}
+              {sectionCard("Patient record", <><button className="btn ghost sm" onClick={() => setEditor({ kind: "patient" })}>✎ Edit details</button><div className="facts">{[["Full name", profile.full_name], ["Phone", fmtPhone(profile.phone_number)], ["Age", ageLabel(profile)], ["Date of birth", fmtDob(profile.date_of_birth)], ["Location", profile.location || "Not provided"], ["Reminder consent", profile.reminder_consent && !profile.call_opted_out ? "Yes" : "No"]].map(([k, v]) => <div className="fact" key={k}><span>{k}</span><b>{v}</b></div>)}</div><PatientCategoryTags patientId={profile.id} />{profile.notes && <p className="section-note"><b>Notes:</b> {profile.notes}</p>}</>)}
+              {stage !== "opd" && sectionCard("Surgery plan", <><p>{profile.surgery_plan ? `${profile.surgery_plan.procedure_name} · ${profile.surgery_plan.planned_date || "Date not set"} · ${label(profile.surgery_plan.status)}` : "No plan yet."}</p>{doctor && <button className="btn ghost sm" onClick={() => setEditor({ kind: "plan" })}>Edit plan</button>}</>)}
+              {sectionCard("Instructions", versions("instruction", profile.instructions))}
+              {sectionCard("Questions & answers", versions("question", profile.questions))}
+              {sectionCard("Outbound reminders", <>{doctor && <button className="btn ghost sm" onClick={() => { setReminderEditor({ patient_id: profile.id }); }}><Plus size={14} /> Schedule reminder</button>}{(profile.appointments || []).filter(a => a.stage === stage).length ? <div className="table-wrap"><table><thead><tr><th>Appointment</th><th>Call time</th><th>Status</th><th>Attempts</th></tr></thead><tbody>{profile.appointments.filter(a => a.stage === stage).map(a => <tr key={a.id}><td>{fmtDateTime(a.appointment_at)}</td><td>{fmtDateTime(a.scheduled_call_at)}</td><td>{label(a.status)}</td><td>{a.attempts}</td></tr>)}</tbody></table></div> : <p>No reminders yet.</p>}</>)}
+              {reminderEditor && <ReminderEditor stage={stage} patients={patients} initialPatientId={reminderEditor.patient_id} panel={panel} onCancel={() => setReminderEditor(null)} onSave={async (...args) => { if (await save(...args)) setReminderEditor(null); }} />}
+              {sectionCard("Concerns", (profile.concerns || []).length ? profile.concerns.map(c => <p key={c.id}><CallbackIssue id={c.id} text={c.issue} /> · {label(c.status)}</p>) : <p>No concerns reported.</p>)}
+              {sectionCard("Stage history", (profile.episodes || []).length ? profile.episodes.map((e, i) => <p key={i}>{label(e.stage)} · {label(e.status)} · {fmtDateTime(e.started_at)}</p>) : <p>No stage history.</p>)}
+            </div></>}</div>
           {section === "inbound" && profile && <div className="side-panel"><div className="section-card"><div className="section-head"><h3>{stage === "pre_op" ? "Pre-Op details" : "Recovery details"}</h3></div>
             <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}><span className="p-ava">{initials(profile.full_name)}</span><div><b>{profile.full_name}</b><div className="mute">{fmtPhone(profile.phone_number)}</div></div></div>
-            {[["Procedure", profile.surgery_plan?.procedure_name || "–"], [stage === "pre_op" ? "Planned date" : "Surgery date", profile.surgery_plan?.actual_date || profile.surgery_plan?.planned_date || "–"], ["Surgeon", profile.surgery_plan?.surgeon || "–"]].map(([k,v]) => <div key={k} style={{ display: "flex", justifyContent: "space-between", padding: "7px 0", borderBottom: "1px dashed #e8efef" }}><span className="mute">{k}</span><b>{v}</b></div>)}
+            {[["Procedure", profile.surgery_plan?.procedure_name || "–"], [stage === "pre_op" ? "Planned date" : "Surgery date", profile.surgery_plan?.actual_date || profile.surgery_plan?.planned_date || "–"], ["Surgeon", profile.surgery_plan?.surgeon || "–"]].map(([k, v]) => <div key={k} style={{ display: "flex", justifyContent: "space-between", padding: "7px 0", borderBottom: "1px dashed #e8efef" }}><span className="mute">{k}</span><b>{v}</b></div>)}
             <button className="btn ghost sm" style={{ marginTop: 12, width: "100%" }} onClick={() => goView(`${stage}:patients`)}>Open patient profile →</button><p className="mute">Instructions and Q&amp;A are added from the patient profile.</p></div></div>}
         </div></>}
     {extra?.title === "Call history" && <OutboundHistory key={extra.id} name={extra.name} rows={extra.rows} error={extra.error} onClose={() => setExtra(null)} />}

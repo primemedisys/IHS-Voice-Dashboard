@@ -78,7 +78,17 @@ export function useDashboard({ api, enabled, watchIds, toast }) {
     });
   }, []);
 
+  const updateCallNotes = useCallback((callerId, callId, notes) => {
+    setDetails((prev) => {
+      const detail = prev[callerId];
+      if (!detail) return prev;
+      return { ...prev, [callerId]: { ...detail, calls: (detail.calls || []).map(
+        (call) => call.call_id === callId ? { ...call, assistant_notes: notes } : call
+      ) } };
+    });
+  }, []);
+
   const reset = useCallback(() => { setData(EMPTY); setDetails({}); }, []);
 
-  return { data, details, load, ensureDetail, dropDetail, reset };
+  return { data, details, load, ensureDetail, dropDetail, updateCallNotes, reset };
 }

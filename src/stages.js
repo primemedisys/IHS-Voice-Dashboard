@@ -9,6 +9,7 @@ export const TITLES = {
   "opd:confirmed": ["OPD · Confirmed patients", "Approved patients with their instructions, Q&A and reminder history."],
   "opd:outbound": ["OPD · Outbound reminders", "Import appointments, review patients and manage reminder calls."],
   "opd:answers": ["OPD · Doctor answers", "Clinic-wide approved answers used for new and unconfirmed callers."],
+  "opd:replies": ["OPD · Agent replies", "Edit what the agent says to new and existing callers in English, Hindi and Odia."],
   "preop:patients": ["PRE-OP · Patients", "Patients moved to pre-op. Open a patient to manage the surgery plan and preparation."],
   "preop:inbound": ["PRE-OP · Inbound calls", "Read the call transcript and patient context. Instructions and Q&A are managed in the patient profile."],
   "preop:outbound": ["PRE-OP · Outbound reminders", "Preparation reminder calls and their outcomes."],
@@ -34,6 +35,7 @@ export const NAV = [
       { section: "confirmed", icon: "✅", text: "Confirmed patients" },
       { section: "outbound", icon: "🗓", text: "Outbound reminders" },
       { section: "answers", icon: "💬", text: "Doctor answers" },
+      { section: "replies", icon: "🤖", text: "Agent replies" },
     ],
   },
   {

@@ -2,8 +2,13 @@ import { useEffect, useState } from "react";
 import { Stethoscope, UserCheck } from "lucide-react";
 import { useDash } from "../context.js";
 import { API_STAGE, LANGS, STAGE_BADGE, STAGE_LABEL } from "../stages.js";
-import { fmtDateTime, fmtDay, fmtPhone, initials, label, matchesSearch } from "../utils.js";
+import { ageLabel, fmtDateTime, fmtDay, fmtDob, fmtPhone, initials, label, matchesSearch } from "../utils.js";
 import EmptyState from "./EmptyState.jsx";
+import PatientBookings from "./PatientBookings.jsx";
+import PatientCategoryTags from "./PatientCategoryTags.jsx";
+import InboundCallHistory from "./InboundCallHistory.jsx";
+import CallbackIssue from "./CallbackIssue.jsx";
+import "./patient-stage-list.css";
 
 function Badge({ text, cls }) {
   return <span className={"badge " + (cls || "")}>{text}</span>;
@@ -45,7 +50,6 @@ function ReminderTable({ rows }) {
 
 function InboundCallLogs({ callerId }) {
   const { callerDetails, ensureCaller } = useDash();
-  const [language, setLanguage] = useState("en");
   const d = callerDetails[callerId];
 
   useEffect(() => { if (callerId) ensureCaller(callerId); }, [callerId]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -54,43 +58,13 @@ function InboundCallLogs({ callerId }) {
   if (!d) return <div className="loading">Loading conversations…</div>;
 
   const calls = (d.calls || []).filter((c) => c.direction !== "outbound");
-  const hasEn = calls.some((c) => (c.messages || []).some((m) => m.text_en));
-  const lang = language === "en" && hasEn ? "en" : "orig";
 
   return (
     <>
       <div className="section-head" style={{ display: "flex", alignItems: "center", gap: 8 }}>
         <h3>Inbound call logs</h3><span className="spacer" />
-        {hasEn && (
-          <div className="seg">
-            <button type="button" className={lang === "en" ? "on" : ""} onClick={() => setLanguage("en")}>English</button>
-            <button type="button" className={lang === "orig" ? "on" : ""} onClick={() => setLanguage("orig")}>Original</button>
-          </div>
-        )}
       </div>
-      {calls.length ? calls.map((call, i) => {
-        const messages = call.messages || [];
-        return (
-          <article className="outbound-history-call" key={call.call_id ?? i}>
-            <div className="outbound-history-call-head">
-              <b>Inbound call {i + 1}</b>
-              <span>{fmtDateTime(call.started_at)}{call.started_at ? " IST" : ""}</span>
-            </div>
-            {call.summary && (
-              <div className="outbound-history-summary">
-                <div><b>Summary</b><br />{call.summary}</div>
-              </div>
-            )}
-            <div className="bubbles outbound-history-bubbles">
-              {messages.length ? messages.map((m, index) => (
-                <div key={m.seq ?? index} className={"bubble " + (m.role === "bot" ? "bot" : "patient")}>
-                  {lang === "en" ? (m.text_en || m.text) : (m.text || m.text_en)}
-                </div>
-              )) : <p className="section-note">No transcript available.</p>}
-            </div>
-          </article>
-        );
-      }) : <p className="section-note" style={{ margin: 0 }}>No inbound calls yet.</p>}
+      <InboundCallHistory key={callerId} calls={calls} callerId={callerId} />
     </>
   );
 }
@@ -167,7 +141,7 @@ function PlanCard({ prof, sk }) {
   );
 }
 
-function ConcernsCard({ prof, sk }) {
+export function ConcernsCard({ prof, sk }) {
   const { setCallback, go } = useDash();
   const rows = prof.concerns || [];
   const statusCls = (s) => (s === "pending" ? "open" : s === "approved" ? "approved" : s);
@@ -187,7 +161,7 @@ function ConcernsCard({ prof, sk }) {
               {rows.map((c) => (
                 <tr key={c.id}>
                   <td>{fmtDateTime(c.created_at)}</td>
-                  <td>{c.issue}{c.reason === "stage_question" ? <span>{" "}<Badge text="Clinic question" cls="preop" /></span> : null}</td>
+                  <td><CallbackIssue id={c.id} text={c.issue} />{c.reason === "stage_question" ? <span>{" "}<Badge text="Clinic question" cls="preop" /></span> : null}</td>
                   <td><Badge text={label(c.urgency)} cls={c.urgency} /></td>
                   <td><Badge text={statusText(c.status)} cls={statusCls(c.status)} /></td>
                   <td style={{ textAlign: "right" }}>
@@ -205,16 +179,64 @@ function ConcernsCard({ prof, sk }) {
   );
 }
 
-function PatientDetail({ sk, prof }) {
-  const { panel, data, openPatientEdit, openVersion, openReminderAdd, openSurgeryComplete, openMove } = useDash();
+function PatientDetail({ sk, prof, onVisitChanged }) {
+  // const { panel, data, openPatientEdit, openVersion, openReminderAdd, openSurgeryComplete, openMove } = useDash();
+  
+  const {
+  panel,
+  data,
+  openPatientEdit,
+  openVersion,
+  openReminderAdd,
+  openSurgeryComplete,
+  openMove,
+  openCancelOpd,
+  changeOpdVisit,
+  } = useDash();
+  
   const apiStage = API_STAGE[sk];
   const doctor = panel === "doctor";
   const caller = (data.callers || []).find((c) => c.patient_id === prof.id);
 
+  // const moves = [];
+  // if (doctor && sk === "opd") moves.push(<button key="pre" className="btn brand" onClick={() => openMove(prof.id, "pre_op", prof.full_name)}>→ Move to Pre-Op</button>);
+  
   const moves = [];
-  if (doctor && sk === "opd") moves.push(<button key="pre" className="btn brand" onClick={() => openMove(prof.id, "pre_op", prof.full_name)}>→ Move to Pre-Op</button>);
+
+  if (doctor && sk === "opd") {
+
+    moves.push(
+      <button
+        key="cancel-opd"
+        className="btn decline"
+        onClick={() => openCancelOpd(prof.id, prof.full_name)}
+      >
+        Cancel OPD
+      </button>
+    );
+    
+    moves.push(
+      <button
+        key="pre"
+        className="btn brand"
+        onClick={() => openMove(prof.id, "pre_op", prof.full_name)}
+      >
+        → Move to Pre-Op
+      </button>
+    );
+
+  }
+  if (sk === "opd") {
+    const completed = prof.opd_visit_status === "completed";
+    moves.unshift(<button key="visit" className="btn ghost" onClick={async () => {
+      if (await changeOpdVisit(prof.id, completed ? "start" : "complete")) {
+        onVisitChanged(completed ? "active" : "completed");
+      }
+    }}>{completed ? "＋ Start new visit" : "✓ Complete visit"}</button>);
+  }
+    
   if (doctor && sk === "preop") {
-    moves.push(<button key="cancel" className="btn ghost" onClick={() => openMove(prof.id, "opd", prof.full_name)}>Cancel surgery</button>);
+    moves.push(<button key="cancel" className="btn decline" onClick={() => openMove(prof.id, "opd", prof.full_name)}>Cancel surgery</button>);
     moves.push(<button key="done" className="btn brand" onClick={() => openSurgeryComplete(prof.id, prof.full_name, prof.surgery_plan)}>✓ Mark surgery completed</button>);
   }
 
@@ -228,7 +250,7 @@ function PatientDetail({ sk, prof }) {
         <div className="d-main">
           <h2>{prof.full_name} <Badge text={STAGE_LABEL[apiStage]} cls={STAGE_BADGE[apiStage]} /></h2>
           <div className="d-sub">
-            {fmtPhone(prof.phone_number)} · DOB {prof.date_of_birth || "–"} · {LANGS[prof.preferred_language] || "language not set"}
+            {fmtPhone(prof.phone_number)} · Age {ageLabel(prof)} · DOB {fmtDob(prof.date_of_birth)} · {LANGS[prof.preferred_language] || "language not set"}
             {caller ? " · " + caller.total_calls + " calls" : ""}
           </div>
         </div>
@@ -247,15 +269,28 @@ function PatientDetail({ sk, prof }) {
           <Facts rows={[
             ["Full name", prof.full_name],
             ["Phone", fmtPhone(prof.phone_number)],
-            ["Date of birth", prof.date_of_birth || "–"],
-            ["Calls", prof.call_opted_out ? "Opted out" : "Allowed"],
-            ["Reminder consent", prof.reminder_consent ? "Yes" : "No"],
+            ["Age", ageLabel(prof)],
+            ["Date of birth", fmtDob(prof.date_of_birth)],
+            ["Location", prof.location || "Not provided"],
+            ["Reminder consent", prof.reminder_consent && !prof.call_opted_out ? "Yes" : "No"],
           ]} />
+          <PatientCategoryTags patientId={prof.id} />
+          {sk === "opd" && <div className="section-note" style={{ marginTop: 12 }}>
+            <b>OPD visit:</b> {prof.opd_visit_status === "completed" ? "Completed" : prof.opd_visit_status === "active" ? "Active" : "Not tracked yet"}
+            {(prof.opd_visits || []).length > 0 && <details className="opd-visit-history">
+              <summary>Visit history</summary>
+              {prof.opd_visits.map(visit => <div key={visit.id}>
+                {label(visit.status)} · Tracking started: {visit.started_at ? fmtDateTime(visit.started_at) : "Unknown"}
+                {visit.completed_at ? ` · Completed: ${fmtDateTime(visit.completed_at)}` : ""}
+              </div>)}
+            </details>}
+          </div>}
           {prof.notes && <p className="section-note" style={{ margin: "12px 0 0" }}><b>Notes:</b> {prof.notes}</p>}
         </div>
 
         {sk !== "opd" && <PlanCard prof={prof} sk={sk} />}
         {(sk === "postop" || (prof.concerns || []).length > 0) && <ConcernsCard prof={prof} sk={sk} />}
+        <PatientBookings key={prof.id} patient={prof} stage={apiStage} />
 
         <div className="section-card">
           <div className="section-head">
@@ -335,12 +370,18 @@ function PatientDetail({ sk, prof }) {
 
 export default function PatientsStageView({ stageKey }) {
   const { data, search, selected, setSelected, profiles, ensureProfile } = useDash();
+  const [visitFilter, setVisitFilter] = useState("active");
   const apiStage = API_STAGE[stageKey];
   const all = (data.patients || []).filter((p) => p.stage === apiStage);
-  const list = all.filter((p) => matchesSearch(p, ["full_name", "phone_number"], search));
+  const list = all.filter((p) => matchesSearch(p, ["full_name", "phone_number"], search)
+    && (stageKey !== "opd" || (visitFilter === "completed"
+      ? p.opd_visit_status === "completed" : p.opd_visit_status !== "completed")));
   const p = list.find((x) => x.id === selected[stageKey]) || list[0];
 
   useEffect(() => { if (p) ensureProfile(p.id); }, [p?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (p && p.id !== selected[stageKey]) setSelected(stageKey, p.id);
+  }, [p?.id, stageKey, selected, setSelected]);
 
   if (!all.length) {
     const text = stageKey === "opd"
@@ -355,25 +396,31 @@ export default function PatientsStageView({ stageKey }) {
   const detail = !p
     ? <div className="card"><div className="loading">No patient matches the search.</div></div>
     : prof
-      ? <PatientDetail sk={stageKey} prof={prof} />
+      ? <PatientDetail sk={stageKey} prof={prof} onVisitChanged={setVisitFilter} />
       : <div className="card"><div className="loading">Loading the patient…</div></div>;
 
   return (
-    <div className="layout">
-      <div className="list-card">
+    <div className="layout patient-stage-layout">
+      <div className="list-card patient-stage-list">
+        {stageKey === "opd" && <div className="opd-visit-filters" role="group" aria-label="OPD visit status">
+          <button type="button" className={visitFilter === "active" ? "active" : ""} aria-pressed={visitFilter === "active"} onClick={() => setVisitFilter("active")}>Active ({all.filter(x => x.opd_visit_status !== "completed").length})</button>
+          <button type="button" className={visitFilter === "completed" ? "active" : ""} aria-pressed={visitFilter === "completed"} onClick={() => setVisitFilter("completed")}>Completed ({all.filter(x => x.opd_visit_status === "completed").length})</button>
+        </div>}
         <div className="list-head2"><span>Patients ({list.length})</span><span>Newest</span></div>
+        <div className="patient-stage-list-scroll" role="region" aria-label="Patients" tabIndex={0}>
         {list.map((x) => (
-          <button key={x.id} className={"patient-row" + (x.id === (p && p.id) ? " active" : "")} onClick={() => setSelected(stageKey, x.id)}>
+          <button key={x.id} className={"patient-row" + (x.id === (p && p.id) ? " active" : "")} aria-current={x.id === p?.id ? "true" : undefined} onClick={() => setSelected(stageKey, x.id)}>
             <span className="p-ava">{initials(x.full_name)}</span>
             <span className="p-body">
               <span className="p-name">{x.full_name}</span>
               <span className="p-sub">{fmtPhone(x.phone_number)}</span>
             </span>
-            {x.call_opted_out && <Badge text="Opted out" cls="failed" />}
+            {(x.call_opted_out || !x.reminder_consent) && <Badge text="No reminder consent" cls="failed" />}
             <span className="p-chev">›</span>
           </button>
         ))}
-        {list.length === 0 && <div className="loading">No patient matches the search.</div>}
+        {list.length === 0 && <div className="loading">{stageKey === "opd" && !search ? `No ${visitFilter} OPD visits.` : "No patient matches the search."}</div>}
+        </div>
       </div>
       {detail}
     </div>

@@ -1,0 +1,52 @@
+.management { max-width: 1200px; }
+.management-warning {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin-bottom: 20px;
+  padding: 15px 18px;
+  border: 1px solid #f0dfba;
+  border-radius: 12px;
+  background: #fff8e9;
+  color: #77571f;
+}
+.management-warning svg { flex: none; margin-top: 2px; color: #a87523; }
+.management-warning strong { font-size: 13px; }
+.management-warning p { margin: 4px 0 0; font-size: 12.5px; line-height: 1.5; }
+.management-call-check { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; padding: 14px 18px; border: 1px solid #cfe4dc; border-radius: 12px; background: #f2faf6; color: var(--ink-2); }
+.management-call-check strong { color: var(--ink); font-size: 13px; }
+.management-call-check p { margin: 4px 0 0; font-size: 12px; line-height: 1.5; }
+.management-card { overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: #fff; box-shadow: var(--shadow-sm); }
+.management-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 18px; padding: 22px 24px; }
+.management-toolbar h2 { margin: 0; color: var(--ink); font-size: 17px; }
+.management-toolbar p { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
+.management-search { display: flex; align-items: center; gap: 9px; width: min(100%, 300px); padding: 0 12px; border: 1px solid #dce6e4; border-radius: 10px; background: #f9fbfb; color: #829897; }
+.management-search:focus-within { border-color: #8bc7b7; box-shadow: 0 0 0 3px rgba(14, 138, 114, .1); }
+.management-search input { width: 100%; min-width: 0; padding: 10px 0; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; font-size: 13px; }
+.management-tabs { display: flex; gap: 6px; padding: 0 24px; border-bottom: 1px solid var(--line); }
+.management-tab { display: inline-flex; align-items: center; gap: 7px; padding: 12px 15px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); font-size: 13px; font-weight: 700; }
+.management-tab:hover { color: var(--brand-700); }
+.management-tab.active { border-bottom-color: var(--brand); color: var(--brand-700); }
+.management-table-wrap { overflow-x: auto; }
+.management-table { width: 100%; border-collapse: collapse; text-align: left; }
+.management-table th { padding: 12px 24px; background: #f8faf9; color: #758b8d; font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+.management-table td { padding: 14px 24px; border-top: 1px solid #edf2f1; color: var(--ink-2); font-size: 13px; white-space: nowrap; }
+.management-table tbody tr:hover { background: #fafdfc; }
+.management-person { display: flex; align-items: center; gap: 10px; }
+.management-person strong { color: var(--ink); }
+.management-avatar { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; background: #e4f4ef; color: var(--brand-700); font-size: 12px; font-weight: 800; }
+.management-status { display: inline-block; padding: 4px 9px; border-radius: 20px; background: #edf5f2; color: #3e7061; font-size: 11px; font-weight: 700; }
+.management-table .management-action { text-align: right; }
+.management-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 42px 20px; color: var(--muted); text-align: center; font-size: 13px; }
+.management-empty svg { color: #96b3aa; }
+.management-empty strong { color: var(--ink-2); font-size: 14px; }
+.management-error { color: var(--red); }
+.management-footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding: 15px 24px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+.management-pagination { display: flex; align-items: center; gap: 12px; }
+@media (max-width: 600px) {
+  .management-toolbar { padding: 18px; }
+  .management-search { width: 100%; }
+  .management-tabs { padding: 0 18px; }
+  .management-table th, .management-table td { padding-left: 16px; padding-right: 16px; }
+  .management-footer { padding: 15px 18px; }
+}

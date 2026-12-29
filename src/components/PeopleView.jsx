@@ -129,12 +129,17 @@ export default function PeopleView() {
       {approving && <div className="overlay show"><form className="modal-card" onSubmit={async e => {
         e.preventDefault();
         const f = Object.fromEntries(new FormData(e.currentTarget));
-        if (await decide(approving.id, "approved", { name: f.name.trim(), date_of_birth: f.dob, preferred_language: f.lang || null, updated_by: panel === "doctor" ? "Dr. Pushpak Samal" : "Clinic Assistant" })) setApproving(null);
+        const age = f.age === "" ? null : Number(f.age);
+        const dob = f.dob || null;
+        if (age == null && !dob) { alert("Enter an age or a date of birth."); return; }
+        if (await decide(approving.id, "approved", { name: f.name.trim(), age, location: f.location.trim(), date_of_birth: dob, preferred_language: f.lang || null, updated_by: panel === "doctor" ? "Dr. Pushpak Samal" : "Clinic Assistant" })) setApproving(null);
       }}>
         <h2>Approve {approving.name || "this person"}</h2>
-        <p className="modal-sub">Check the details. The date of birth is required to verify the patient on later calls.</p>
+        <p className="modal-sub">Check the details. The name and age are used to verify the patient on later calls. Date of birth is optional: when added, the age is calculated from it.</p>
         <label>Full name<input className="field" name="name" defaultValue={approving.name || ""} required /></label>
-        <label>Date of birth<input className="field" name="dob" type="date" required /></label>
+        <label>Age (years)<input className="field" name="age" type="number" min="0" max="120" defaultValue={approving.age ?? ""} /></label>
+        <label>Location / area<input className="field" name="location" maxLength="200" defaultValue={approving.location || ""} /></label>
+        <label>Date of birth (optional)<input className="field" name="dob" type="date" defaultValue={approving.date_of_birth || ""} /></label>
         <label>Preferred language<select className="field" name="lang"><option value="">Default</option><option value="en">English</option><option value="hi">Hindi</option><option value="or">Odia</option></select></label>
         <div className="modal-actions"><button className="btn ghost" type="button" onClick={() => setApproving(null)}>Cancel</button><button className="btn brand" disabled={deciding === approving.id}>Approve person</button></div>
       </form></div>}
