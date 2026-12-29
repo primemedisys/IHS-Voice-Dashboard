@@ -44,6 +44,12 @@ src/
   api.js             fetch wrapper (X-API-Key, error handling)
   config.js          runtime/env config, saved server + key
   hooks/useDashboard data loading, 20s polling, per-person detail cache
-  components/        Sidebar, PageHead, Login, People, Patients, Reminders, Outbound, Answers
+  components/        Sidebar, PageHead, Login, People, Patients, Reminders, Outbound, Answers, AgentReplies
 docker/              nginx.conf + runtime-config script
 ```
+
+## Doctor-editable content (OPD)
+
+- **OPD → Doctor answers** (`bot_config` key `doctor_answers`): add or edit approved injury guidance, procedures & cost, FAQs, restricted topics and the fallback line.
+- **OPD → Agent replies** (`bot_config` key `fixed_replies`): edit every fixed agent reply in English / Hindi / Odia, add or remove wording variants, search by name or text, and save directly to the live row. All 46 required keys stay present; each variant is validated and placeholders `{age}`, `{name}`, `{slot}`, `{first_name}` must be kept where that reply uses them. Saves are versioned in `bot_config_history`; **Reload saved** picks up edits made elsewhere.
+- Both pages use `GET/PUT /staff/config/{key}`. Verification, safety, consent and booking logic, outbound reminder stage scripts, and patient-specific instructions/Q&A are not edited here.

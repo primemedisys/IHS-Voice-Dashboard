@@ -1,6 +1,7 @@
 import { useEffect } from "react";
+import { UserCheck } from "lucide-react";
 import { useDash } from "../context.js";
-import { fmtDate, fmtPhone, initials, matchesSearch } from "../utils.js";
+import { ageLabel, fmtDate, fmtPhone, initials, matchesSearch } from "../utils.js";
 import EmptyState from "./EmptyState.jsx";
 import { activeCallIndex, CallsList, callsOf, ConvoCard, SummaryCard } from "./Conversation.jsx";
 
@@ -13,11 +14,11 @@ function PatientDetail({ c }) {
   const idx = activeCallIndex(callIndex, c.id, calls);
   const call = calls[idx] || { messages: [], callbacks: [] };
   const cb = (call.callbacks || [])[0] || {};
-  const dob = (data.callbacks || []).find((x) => x.phone === c.phone && x.date_of_birth)?.date_of_birth;
+  const fallbackAge = (data.callbacks || []).find((x) => x.phone === c.phone && x.age != null)?.age;
 
   const meta = [
     fmtPhone(c.phone),
-    dob ? "DOB " + dob : null,
+    c.age != null ? "Age " + ageLabel(c) : fallbackAge != null ? "Age " + fallbackAge : null,
     "patient since " + fmtDate(c.first_call_at),
     c.total_calls + " call" + (c.total_calls === 1 ? "" : "s"),
   ].filter(Boolean).join(" · ");
@@ -65,7 +66,7 @@ export default function PatientsView() {
   }, [selected?.id, patientId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!approved.length) {
-    return <EmptyState icon="✅" title="No confirmed patients yet" text="Approve a person from the People page and they will appear here." />;
+    return <EmptyState icon={<UserCheck size={28} />} title="No confirmed patients yet" text="Approve a person from the People page and they will appear here." />;
   }
 
   return (

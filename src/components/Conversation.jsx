@@ -81,7 +81,7 @@ export function RequestsCard({ call }) {
   const rows = [
     ["Condition", cb.issue],
     ["Urgency", label(cb.urgency)],
-    ["Preferred slot", cb.preferred_slot],
+    [cb.reason === "callback_request" ? "Preferred callback time" : cb.reason === "appointment_request" ? "Preferred appointment time" : "Preferred slot", cb.preferred_slot],
     ["Follow-up", label(cb.status)],
   ].filter((r) => r[1]);
   return (
