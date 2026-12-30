@@ -198,3 +198,34 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @media (min-width: 901px) {
   .mobile-nav-trigger, .mobile-nav-content { display: none !important; }
 }
+
+/* Restore the original teal panel-switch styling in the mobile drawer.
+   The earlier light mobile override was making both controls white. */
+.mobile-nav-content .mobile-sidebar-full .panel-switch {
+  display: flex !important;
+  gap: 6px !important;
+}
+.mobile-nav-content .mobile-sidebar-full .panel-switch button {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  border: 1px solid transparent !important;
+  border-radius: 8px !important;
+  padding: 9px 6px !important;
+  background: rgba(255,255,255,.05) !important;
+  color: rgba(207,227,225,.68) !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  box-shadow: none !important;
+}
+.mobile-nav-content .mobile-sidebar-full .panel-switch button.on {
+  background: #1c8f78 !important;
+  color: #fff !important;
+  box-shadow: 0 4px 14px rgba(28,143,120,.4) !important;
+}
+.mobile-nav-content .mobile-sidebar-full .panel-switch button:hover {
+  background: rgba(255,255,255,.12) !important;
+  color: #fff !important;
+}
+.mobile-nav-content .mobile-sidebar-full .panel-switch button.on:hover {
+  background: #1c8f78 !important;
+}
