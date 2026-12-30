@@ -1,0 +1,6 @@
+/* Shared utilities for the legacy feature screens during gradual migration. */
+.page-content { width: 100%; max-width: 1600px; margin-inline: auto; }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
