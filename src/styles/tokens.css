@@ -1,0 +1,10 @@
+:root {
+  --color-brand: #0f8068;
+  --color-brand-strong: #0c6655;
+  --color-ink: #172b2b;
+  --color-muted: #667875;
+  --color-canvas: #f5f8f7;
+  --color-border: #e4ece9;
+  --radius-card: 16px;
+  --shadow-card: 0 8px 28px rgba(18, 49, 44, .06);
+}
