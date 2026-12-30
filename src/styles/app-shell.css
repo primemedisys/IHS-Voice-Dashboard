@@ -1,9 +1,7 @@
 /* Dashboard shell: desktop sidebar + compact mobile navigation. */
 .app { min-height: 100dvh; display: flex; }
-.sidebar {
-  position: sticky; top: 0; height: 100dvh; width: 264px; flex: 0 0 264px;
-  overflow: hidden; z-index: 30;
-}
+.desktop-sidebar { width: 264px; flex: 0 0 264px; min-width: 0; }
+.desktop-sidebar > .sidebar { position: sticky; top: 0; height: 100dvh; width: 100%; }
 .sidebar .nav { min-height: 0; overscroll-behavior: contain; }
 .main { min-width: 0; width: calc(100% - 264px); max-width: none; padding: 28px clamp(16px, 2.4vw, 36px) 48px; }
 .page-head { align-items: center; padding-bottom: 18px; border-bottom: 1px solid var(--color-border); margin-bottom: 24px; }
@@ -18,7 +16,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .mobile-nav-brand { display: flex; align-items: center; gap: 10px; padding: 10px 44px 18px 4px; }
 .mobile-nav-brand .brand-icon { background: #e4f4ef; color: #0c6655; }
 .mobile-nav-brand strong { display: block; color: #172b2b; font-size: 15px; }
-.mobile-nav-brand span { display: block; color: #71817e; font-size: 11px; margin-top: 2px; }
+.mobile-nav-brand span span { display: block; color: #71817e; font-size: 11px; margin-top: 2px; }
 .mobile-nav-content { min-height: 0; overflow-y: auto; padding-bottom: 12px; }
 .mobile-nav-content .sidebar { position: static; width: 100%; height: auto; display: flex; padding: 0; overflow: visible; background: transparent; color: #172b2b; box-shadow: none; }
 .mobile-nav-content .sidebar > .brand { display: none; }
@@ -35,15 +33,15 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .mobile-nav-content .sidebar .panel-switch button.on { color: white; }
 @media (max-width: 900px) {
   .app { display: block; }
-  .app > .sidebar { display: none; }
+  .desktop-sidebar { display: none; }
   .main { width: 100%; padding: 16px 16px 36px; }
   .mobile-nav-trigger {
-    display: inline-grid; place-items: center; width: 42px; height: 42px; flex: none;
-    border: 1px solid #e0e9e5; border-radius: 12px; background: white; color: #24423a;
-    box-shadow: 0 2px 8px rgba(18, 49, 44, .05);
+    position: fixed; display: inline-grid; place-items: center; top: 16px; left: 16px; z-index: 40;
+    width: 42px; height: 42px; border: 1px solid #e0e9e5; border-radius: 12px;
+    background: white; color: #24423a; box-shadow: 0 2px 8px rgba(18, 49, 44, .05);
   }
   .page-head { display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 12px; align-items: center; }
-  .page-title { min-width: 0; }
+  .page-title { grid-column: 2; min-width: 0; }
   .page-title h1 { font-size: 21px; }
   .page-title p { font-size: 12px; }
   .head-tools { grid-column: 1 / -1; width: 100%; margin: 0; }
