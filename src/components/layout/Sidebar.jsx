@@ -86,7 +86,7 @@ export default function Sidebar() {
             <Dialog.Description className="visually-hidden">Dashboard navigation</Dialog.Description>
             <Dialog.Close asChild><button type="button" aria-label="Close navigation" className="mobile-nav-close"><X size={18} /></button></Dialog.Close>
             <SidebarNavigation mobile onNavigate={() => setOpen(false)} />
-          </Dialog.Content>g.Content>
+          </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
     </>
