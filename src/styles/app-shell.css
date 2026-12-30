@@ -17,10 +17,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .mobile-nav-brand .brand-icon { background: #e4f4ef; color: #0c6655; }
 .mobile-nav-brand strong { display: block; color: #172b2b; font-size: 15px; }
 .mobile-nav-brand span span { display: block; color: #71817e; font-size: 11px; margin-top: 2px; }
-.mobile-nav-content { min-height: 0; overflow-y: auto; padding-bottom: 12px; }
-.mobile-nav-content .sidebar { position: static; width: 100%; height: auto; display: flex; padding: 0; overflow: visible; background: transparent; color: #172b2b; box-shadow: none; }
+.mobile-nav-content { min-height: 0; overflow-y: auto; padding: 16px; padding-bottom: 12px; }
+.mobile-nav-close { position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 10px; background: #f1f5f3; color: #52645f; }
+.mobile-nav-close:hover { background: #e6efeb; color: #173e33; }
+.mobile-nav-content .sidebar { position: static; width: 100%; height: auto; display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 0; overflow: visible; background: transparent; color: #172b2b; box-shadow: none; }
 .mobile-nav-content .sidebar > .brand { display: none; }
-.mobile-nav-content .sidebar .nav { overflow: visible; }
+.mobile-nav-content .sidebar .nav { display: flex; flex-direction: column; gap: 4px; overflow: visible; flex: none; }
 .mobile-nav-content .sidebar .nav-item { color: #415450; }
 .mobile-nav-content .sidebar .nav-item:hover,
 .mobile-nav-content .sidebar .nav-item.active { background: #eaf5f1; color: #0c6655; }
