@@ -36,17 +36,38 @@ The backend must allow CORS from the dashboard's origin (or be served from the s
 
 Hot-reload in Docker: `docker compose -f docker-compose.dev.yml up`
 
+## Frontend UI foundation
+
+- React + Vite remain the application foundation.
+- Tailwind CSS provides responsive utility styling.
+- Radix UI provides accessible Dialog, Dropdown Menu and Tooltip primitives.
+- Reusable shadcn-style components live in `src/components/ui/` and `src/ui/`.
+- Recharts is available for dashboard data visualisations; existing chart data/API contracts remain unchanged.
+- Lucide React remains the icon library.
+
 ## Structure
 
-```
+```text
 src/
-  App.jsx            state, actions, layout (provides DashContext)
-  api.js             fetch wrapper (X-API-Key, error handling)
-  config.js          runtime/env config, saved server + key
-  hooks/useDashboard data loading, 20s polling, per-person detail cache
-  components/        Sidebar, PageHead, Login, People, Patients, Reminders, Outbound, Answers, AgentReplies
-docker/              nginx.conf + runtime-config script
+  App.jsx
+  services/                 API client and service access
+  hooks/                    dashboard data hooks
+  context.js                shared dashboard context
+  components/
+    layout/                 Sidebar and PageHead
+    ui/                     reusable UI components
+    ...                     existing feature screens (compatibility paths)
+  pages/
+    home/                   home dashboard + home.css
+  features/                 target folders for gradual feature migration
+  styles/                   tokens, utilities, Tailwind and app-shell CSS
+  ui/                       Radix + Tailwind component primitives
+  tests/                    unit tests
+  config.js                 runtime config and session settings
+docker/                     nginx + runtime-config script
 ```
+
+After pulling dependency changes, run `npm install` (this creates/refreshes `package-lock.json`), then commit the generated lockfile before relying on reproducible `npm ci` installs.
 
 ## Doctor-editable content (OPD)
 
