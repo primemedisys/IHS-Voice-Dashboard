@@ -8,7 +8,7 @@ import { useDash } from "../../context.js";
 
 const ICON = 16;
 
-function SidebarNavigation({ onNavigate = () => {} }) {
+function SidebarNavigation({ onNavigate = () => {}, mobile = false }) {
   const { view, goView, panel, switchPanel, data } = useDash();
   const doctor = panel === "doctor";
   const item = (v, icon, text, badge) => (
@@ -19,7 +19,7 @@ function SidebarNavigation({ onNavigate = () => {} }) {
   );
 
   return (
-    <aside className="sidebar">
+    <aside className={"sidebar" + (mobile ? " mobile-sidebar-full" : "")}>
       <div className="brand">
         <div className="brand-icon"><Stethoscope size={21} /></div>
         <div><div className="brand-name">Clinic Desk</div><div className="brand-sub">Dr. Pushpak Samal</div></div>
@@ -82,15 +82,11 @@ export default function Sidebar() {
         </Dialog.Trigger>
         <Dialog.Portal>
           <Dialog.Overlay className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-[2px]" />
-          <Dialog.Content className="mobile-nav-content fixed inset-y-0 left-0 z-50 w-[min(88vw,320px)] overflow-y-auto bg-white p-4 shadow-2xl outline-none">
-            <Dialog.Title className="mobile-nav-brand">
-              <span className="brand-icon"><Stethoscope size={21} /></span>
-              <span><strong>Clinic Desk</strong><span>Dr. Pushpak Samal</span></span>
-            </Dialog.Title>
+          <Dialog.Content className="mobile-nav-content" aria-label="Clinic navigation">
             <Dialog.Description className="visually-hidden">Dashboard navigation</Dialog.Description>
             <Dialog.Close asChild><button type="button" aria-label="Close navigation" className="mobile-nav-close"><X size={18} /></button></Dialog.Close>
-            <SidebarNavigation onNavigate={() => setOpen(false)} />
-          </Dialog.Content>
+            <SidebarNavigation mobile onNavigate={() => setOpen(false)} />
+          </Dialog.Content>g.Content>
         </Dialog.Portal>
       </Dialog.Root>
     </>
