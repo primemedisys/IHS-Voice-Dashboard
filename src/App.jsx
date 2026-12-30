@@ -1,25 +1,26 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { createApi } from "./api.js";
-import AnswersView from "./components/AnswersView.jsx";
-import AgentRepliesView from "./components/AgentRepliesView.jsx";
-import HomeView from "./components/HomeView.jsx";
-import PatientManagementView from "./components/PatientManagementView.jsx";
-import PatientCategoriesView from "./components/PatientCategoriesView.jsx";
-import Login from "./components/Login.jsx";
-import OutboundView from "./components/OutboundView.jsx";
-import CampaignView from "./components/CampaignView.jsx";
-import CalendarView from "./components/CalendarView.jsx";
-import OverviewView from "./components/OverviewView.jsx";
-import PageHead from "./components/PageHead.jsx";
-import PatientsView from "./components/PatientsView.jsx";
-import PeopleView from "./components/PeopleView.jsx";
-import RemindersView from "./components/RemindersView.jsx";
-import Sidebar from "./components/Sidebar.jsx";
-import StagesView from "./components/StagesView.jsx";
-import NewCallersView from "./components/NewCallersView.jsx";
+import { createApi } from "./services/api.js";
 import { clearKey, configuredApiBase, hasConfiguredApi, loadKey, resolveApiBase, saveApiBase, saveKey } from "./config.js";
 import { DashContext } from "./context.js";
 import { useDashboard } from "./hooks/useDashboard.js";
+
+import AgentRepliesView from "./components/AgentRepliesView.jsx";
+import AnswersView from "./components/AnswersView.jsx";
+import CalendarView from "./components/CalendarView.jsx";
+import CampaignView from "./components/CampaignView.jsx";
+import Login from "./components/Login.jsx";
+import NewCallersView from "./components/NewCallersView.jsx";
+import OutboundView from "./components/OutboundView.jsx";
+import OverviewView from "./components/OverviewView.jsx";
+import PatientCategoriesView from "./components/PatientCategoriesView.jsx";
+import PatientManagementView from "./components/PatientManagementView.jsx";
+import PatientsView from "./components/PatientsView.jsx";
+import PeopleView from "./components/PeopleView.jsx";
+import RemindersView from "./components/RemindersView.jsx";
+import StagesView from "./components/StagesView.jsx";
+import HomeView from "./pages/home/HomeView.jsx";
+import PageHead from "./components/layout/PageHead.jsx";
+import Sidebar from "./components/layout/Sidebar.jsx";
 
 const DOCTOR_VIEWS = ["answers", "outbound-import"];
 
@@ -117,7 +118,6 @@ export default function App() {
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, []);
-
 
   /* ── actions ── */
   const toggleCaller = useCallback(async (id) => {
