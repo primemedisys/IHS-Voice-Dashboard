@@ -1,7 +1,7 @@
 import { useState } from "react";
 import {
   BellRing, CalendarDays, ChevronDown, Megaphone, PhoneCall,
-  Stethoscope, UserCheck, UserRound, Activity, Home, Menu,
+  Stethoscope, UserCheck, UserRound, Activity, Home, Menu, X,
 } from "lucide-react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useDash } from "../context.js";
@@ -88,6 +88,7 @@ export default function Sidebar() {
               <span><strong>Clinic Desk</strong><span>Dr. Pushpak Samal</span></span>
             </Dialog.Title>
             <Dialog.Description className="visually-hidden">Dashboard navigation</Dialog.Description>
+            <Dialog.Close asChild><button type="button" aria-label="Close navigation" className="mobile-nav-close"><X size={18} /></button></Dialog.Close>
             <SidebarNavigation onNavigate={() => setOpen(false)} />
           </Dialog.Content>
         </Dialog.Portal>
