@@ -229,3 +229,44 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .mobile-nav-content .mobile-sidebar-full .panel-switch button.on:hover {
   background: #1c8f78 !important;
 }
+
+/* Mobile page heading: reserve a clear, consistent column for the menu button
+   so the title never feels crowded against it. */
+@media (max-width: 900px) {
+  .page-head {
+    grid-template-columns: 42px minmax(0, 1fr) !important;
+    column-gap: 14px !important;
+    row-gap: 10px !important;
+    align-items: center !important;
+  }
+  .page-title {
+    grid-column: 2 !important;
+    min-width: 0 !important;
+    padding-left: 0 !important;
+    align-self: center !important;
+  }
+  .mobile-nav-trigger {
+    left: 12px !important;
+    top: 14px !important;
+    width: 42px !important;
+    height: 42px !important;
+  }
+  .head-tools {
+    grid-column: 1 / -1 !important;
+    margin-top: 2px !important;
+  }
+}
+@media (max-width: 480px) {
+  .page-head {
+    column-gap: 14px !important;
+    row-gap: 9px !important;
+  }
+  .page-title h1 {
+    margin: 0 !important;
+    line-height: 1.25 !important;
+  }
+  .page-title p {
+    margin-top: 3px !important;
+    line-height: 1.35 !important;
+  }
+}
