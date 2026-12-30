@@ -1,13 +1,18 @@
 # Frontend source structure
 
-The dashboard is being migrated incrementally so existing screens and API contracts remain stable.
+The dashboard is being migrated incrementally so existing screens and API
+contracts remain stable.
 
 - App.jsx — authentication, global dashboard state and screen composition.
-- api.js, config.js — API client and runtime configuration.
+- services/ — API client and external-service access.
+- config.js — runtime API and session configuration.
 - context.js, hooks/ — shared dashboard context and data hooks.
-- components/ — current feature screens; components/layout/ contains layout entry points and components/ui/ exposes reusable UI primitives.
-- ui/ — accessible primitive implementations (Radix UI + Tailwind utility classes), compatible with a shadcn-style component approach.
-- styles/ — design tokens, shared utilities, Tailwind utilities and responsive application shell.
+- components/layout/ — responsive sidebar and page header.
+- components/ui/ — reusable shadcn-style component entry points.
+- components/ — legacy feature screens kept as compatibility entry points.
+- pages/home/ — home dashboard and its page-specific stylesheet.
+- ui/ — accessible primitive implementations using Radix UI and Tailwind.
+- styles/ — design tokens, shared utilities, Tailwind utilities and app shell.
 - features/ — target location for feature modules during gradual migration.
 - tests/ — unit tests for frontend helpers.
 
